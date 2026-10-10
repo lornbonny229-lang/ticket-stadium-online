@@ -1,130 +1,122 @@
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { 
-  IoMenuOutline, 
-  IoCloseOutline, 
-  IoSunnyOutline, 
-  IoMoonOutline,
-  IoPersonOutline,
-  IoLogOutOutline,
-  IoTicketOutline
-} from 'react-icons/io5';
+import { useState } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { FiMapPin, FiSun, FiMoon, FiMenu, FiX, FiUser, FiLogOut } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 
 const Header = () => {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const handleLogout = async () => {
     await logout();
-    navigate('/login');
     setIsMobileMenuOpen(false);
+    navigate('/login');
+  };
+
+  const isActive = (path) => {
+    return location.pathname === path;
   };
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
   };
 
-  const closeMobileMenu = () => {
-    setIsMobileMenuOpen(false);
-  };
-
   return (
-    <header className="bg-white dark:bg-gray-800 shadow-md sticky top-0 z-40">
+    <header className="bg-white dark:bg-gray-900 shadow-md sticky top-0 z-40">
       <nav className="container mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
-          {/* Logo/Brand */}
-          <Link 
-            to="/" 
-            className="flex items-center gap-2 text-2xl font-bold text-blue-600 hover:text-blue-700 transition-colors"
-            onClick={closeMobileMenu}
-          >
-            <IoTicketOutline size={32} />
-            <span>StadiumTicket</span>
+          {/* Logo */}
+          <Link to="/" className="flex items-center gap-2 text-2xl font-bold text-blue-600 dark:text-blue-400">
+            <FiMapPin size={28} />
+            <span>StadiumTickets</span>
           </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-6">
             <Link 
               to="/" 
-              className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition-colors"
+              className={`font-medium transition-colors ${
+                isActive('/') 
+                  ? 'text-blue-600 dark:text-blue-400' 
+                  : 'text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400'
+              }`}
             >
               Home
             </Link>
             <Link 
               to="/events" 
-              className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition-colors"
+              className={`font-medium transition-colors ${
+                isActive('/events') 
+                  ? 'text-blue-600 dark:text-blue-400' 
+                  : 'text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400'
+              }`}
             >
               Events
             </Link>
-            
-            {isAuthenticated && user?.role === 'admin' && (
-              <Link 
-                to="/admin" 
-                className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition-colors"
-              >
-                Admin
-              </Link>
-            )}
-          </div>
 
-          {/* Desktop Actions */}
-          <div className="hidden md:flex items-center gap-4">
             {/* Theme Toggle */}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
+              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
               aria-label="Toggle theme"
             >
-              {isDark ? <IoSunnyOutline size={20} /> : <IoMoonOutline size={20} />}
+              {isDark ? <FiSun size={20} /> : <FiMoon size={20} />}
             </button>
 
-            {isAuthenticated ? (
-              <>
+            {/* Auth Buttons */}
+            {user ? (
+              <div className="flex items-center gap-4">
+                <span className="text-gray-700 dark:text-gray-300">
+                  Welcome, <span className="font-semibold">{user.name}</span>
+                </span>
                 <Link 
                   to="/profile" 
-                  className="flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
+                  className="flex items-center gap-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
                 >
-                  <IoPersonOutline size={20} />
-                  <span>{user?.name}</span>
+                  <FiUser size={18} />
+                  <span>Profile</span>
                 </Link>
                 <button
                   onClick={handleLogout}
-                  className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                  className="flex items-center gap-2 btn-secondary"
                 >
-                  <IoLogOutOutline size={20} />
+                  <FiLogOut size={18} />
                   <span>Logout</span>
                 </button>
-              </>
+              </div>
             ) : (
-              <>
-                <Link 
-                  to="/login" 
-                  className="px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors"
-                >
+              <div className="flex items-center gap-3">
+                <Link to="/login" className="btn-secondary">
                   Login
                 </Link>
-                <Link 
-                  to="/register" 
-                  className="btn-primary"
-                >
+                <Link to="/register" className="btn-primary">
                   Register
                 </Link>
-              </>
+              </div>
             )}
           </div>
 
           {/* Mobile Menu Button */}
-          <button
-            onClick={toggleMobileMenu}
-            className="md:hidden p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors"
-            aria-label="Toggle mobile menu"
-          >
-            {isMobileMenuOpen ? <IoCloseOutline size={24} /> : <IoMenuOutline size={24} />}
-          </button>
+          <div className="md:hidden flex items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              aria-label="Toggle theme"
+            >
+              {isDark ? <FiSun size={20} /> : <FiMoon size={20} />}
+            </button>
+            <button
+              onClick={toggleMobileMenu}
+              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              aria-label="Toggle menu"
+            >
+              {isMobileMenuOpen ? <FiX size={24} /> : <FiMenu size={24} />}
+            </button>
+          </div>
         </div>
 
         {/* Mobile Menu */}
@@ -133,76 +125,68 @@ const Header = () => {
             <div className="flex flex-col gap-4">
               <Link 
                 to="/" 
-                className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition-colors"
-                onClick={closeMobileMenu}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`font-medium transition-colors ${
+                  isActive('/') 
+                    ? 'text-blue-600 dark:text-blue-400' 
+                    : 'text-gray-700 dark:text-gray-300'
+                }`}
               >
                 Home
               </Link>
               <Link 
                 to="/events" 
-                className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition-colors"
-                onClick={closeMobileMenu}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`font-medium transition-colors ${
+                  isActive('/events') 
+                    ? 'text-blue-600 dark:text-blue-400' 
+                    : 'text-gray-700 dark:text-gray-300'
+                }`}
               >
                 Events
               </Link>
-              
-              {isAuthenticated && user?.role === 'admin' && (
-                <Link 
-                  to="/admin" 
-                  className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition-colors"
-                  onClick={closeMobileMenu}
-                >
-                  Admin
-                </Link>
+
+              {user ? (
+                <>
+                  <div className="py-2 border-t border-gray-200 dark:border-gray-700">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                      Logged in as <span className="font-semibold text-gray-900 dark:text-gray-100">{user.name}</span>
+                    </p>
+                  </div>
+                  <Link 
+                    to="/profile" 
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center gap-2 text-gray-700 dark:text-gray-300"
+                  >
+                    <FiUser size={18} />
+                    <span>Profile</span>
+                  </Link>
+                  <button
+                    onClick={handleLogout}
+                    className="flex items-center gap-2 btn-secondary w-full justify-center"
+                  >
+                    <FiLogOut size={18} />
+                    <span>Logout</span>
+                  </button>
+                </>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <Link 
+                    to="/login" 
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="btn-secondary text-center"
+                  >
+                    Login
+                  </Link>
+                  <Link 
+                    to="/register" 
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="btn-primary text-center"
+                  >
+                    Register
+                  </Link>
+                </div>
               )}
-
-              <div className="pt-4 border-t border-gray-200 dark:border-gray-700">
-                {/* Theme Toggle */}
-                <button
-                  onClick={toggleTheme}
-                  className="w-full flex items-center gap-2 p-2 rounded-lg bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors mb-4"
-                >
-                  {isDark ? <IoSunnyOutline size={20} /> : <IoMoonOutline size={20} />}
-                  <span>Toggle Theme</span>
-                </button>
-
-                {isAuthenticated ? (
-                  <>
-                    <Link 
-                      to="/profile" 
-                      className="w-full flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors mb-2"
-                      onClick={closeMobileMenu}
-                    >
-                      <IoPersonOutline size={20} />
-                      <span>{user?.name}</span>
-                    </Link>
-                    <button
-                      onClick={handleLogout}
-                      className="w-full flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
-                    >
-                      <IoLogOutOutline size={20} />
-                      <span>Logout</span>
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Link 
-                      to="/login" 
-                      className="w-full block text-center px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-lg transition-colors mb-2"
-                      onClick={closeMobileMenu}
-                    >
-                      Login
-                    </Link>
-                    <Link 
-                      to="/register" 
-                      className="w-full block text-center btn-primary"
-                      onClick={closeMobileMenu}
-                    >
-                      Register
-                    </Link>
-                  </>
-                )}
-              </div>
             </div>
           </div>
         )}

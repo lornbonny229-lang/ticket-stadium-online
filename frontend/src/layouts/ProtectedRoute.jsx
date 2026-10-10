@@ -1,17 +1,16 @@
-import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/shared/LoadingSpinner';
 
 /**
- * ProtectedRoute component for authentication and authorization
- * @param {ReactNode} children - Protected content
- * @param {boolean} adminOnly - Require admin role
+ * ProtectedRoute Component
+ * @param {Object} props
+ * @param {React.ReactNode} props.children - Child components to render if authorized
+ * @param {boolean} props.adminOnly - Whether route requires admin role
  */
 const ProtectedRoute = ({ children, adminOnly = false }) => {
-  const { user, isAuthenticated, loading } = useAuth();
+  const { user, loading } = useAuth();
 
-  // Show loading spinner while checking authentication
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -20,14 +19,27 @@ const ProtectedRoute = ({ children, adminOnly = false }) => {
     );
   }
 
-  // Redirect to login if not authenticated
-  if (!isAuthenticated) {
+  if (!user) {
     return <Navigate to="/login" replace />;
   }
 
-  // Check admin access if required
-  if (adminOnly && user?.role !== 'admin') {
-    return <Navigate to="/" replace />;
+  if (adminOnly && user.role !== 'admin') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900">
+        <div className="text-center">
+          <h1 className="text-6xl font-bold text-red-600 dark:text-red-400 mb-4">403</h1>
+          <h2 className="text-3xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
+            Access Forbidden
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-6">
+            You do not have permission to access this page.
+          </p>
+          <a href="/" className="btn-primary inline-block">
+            Go to Home
+          </a>
+        </div>
+      </div>
+    );
   }
 
   return children;

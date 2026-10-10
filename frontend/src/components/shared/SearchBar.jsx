@@ -1,51 +1,43 @@
-import React, { useState, useEffect } from 'react';
-import { IoSearchOutline } from 'react-icons/io5';
+import { useState, useEffect } from 'react';
+import { FiSearch } from 'react-icons/fi';
 
 /**
- * SearchBar component with debounced input
- * @param {function} onSearch - Callback function with search query
- * @param {string} placeholder - Input placeholder text
- * @param {number} debounceMs - Debounce delay in milliseconds (default: 300)
+ * SearchBar Component
+ * @param {Object} props
+ * @param {Function} props.onSearch - Search handler
+ * @param {string} props.placeholder - Placeholder text
+ * @param {string} props.value - Controlled value
  */
-const SearchBar = ({ onSearch, placeholder = 'Search...', debounceMs = 300 }) => {
-  const [searchTerm, setSearchTerm] = useState('');
+const SearchBar = ({ onSearch, placeholder = 'Search...', value = '' }) => {
+  const [searchTerm, setSearchTerm] = useState(value);
+
+  useEffect(() => {
+    setSearchTerm(value);
+  }, [value]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       if (onSearch) {
         onSearch(searchTerm);
       }
-    }, debounceMs);
+    }, 300);
 
     return () => clearTimeout(timer);
-  }, [searchTerm, debounceMs, onSearch]);
-
-  const handleChange = (e) => {
-    setSearchTerm(e.target.value);
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (onSearch) {
-      onSearch(searchTerm);
-    }
-  };
+  }, [searchTerm, onSearch]);
 
   return (
-    <form onSubmit={handleSubmit} className="w-full">
-      <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-          <IoSearchOutline className="text-gray-400" size={20} />
-        </div>
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={handleChange}
-          placeholder={placeholder}
-          className="input-field pl-12"
-        />
+    <div className="relative">
+      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+        <FiSearch className="text-gray-400" size={20} />
       </div>
-    </form>
+      <input
+        type="text"
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+        placeholder={placeholder}
+        className="input-field pl-10"
+      />
+    </div>
   );
 };
 

@@ -1,78 +1,76 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  IoCheckmarkCircle, 
-  IoCloseCircle, 
-  IoWarning, 
-  IoInformationCircle,
-  IoClose 
-} from 'react-icons/io5';
+import { useEffect, useState } from 'react';
+import { FiCheckCircle, FiAlertCircle, FiAlertTriangle, FiInfo, FiX } from 'react-icons/fi';
 
 /**
- * Alert component with auto-dismiss
- * @param {string} type - Alert variant: 'success', 'error', 'warning', or 'info'
- * @param {string} message - Alert message text
- * @param {function} onClose - Callback when alert is dismissed
- * @param {number} duration - Auto-dismiss duration in ms (default: 5000)
+ * Alert Component
+ * @param {Object} props
+ * @param {string} props.type - Alert type: 'success', 'error', 'warning', or 'info'
+ * @param {string} props.message - Alert message
+ * @param {Function} props.onClose - Close handler
  */
-const Alert = ({ type = 'info', message, onClose, duration = 5000 }) => {
+const Alert = ({ type = 'info', message, onClose }) => {
   const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
-    if (duration > 0) {
-      const timer = setTimeout(() => {
-        setIsVisible(false);
-        if (onClose) onClose();
-      }, duration);
+    const timer = setTimeout(() => {
+      setIsVisible(false);
+      if (onClose) onClose();
+    }, 5000);
 
-      return () => clearTimeout(timer);
-    }
-  }, [duration, onClose]);
+    return () => clearTimeout(timer);
+  }, [onClose]);
+
+  if (!isVisible) return null;
 
   const handleClose = () => {
     setIsVisible(false);
     if (onClose) onClose();
   };
 
-  if (!isVisible) return null;
-
-  const styles = {
+  const variants = {
     success: {
-      container: 'bg-green-100 dark:bg-green-900 border-green-500 text-green-800 dark:text-green-100',
-      icon: IoCheckmarkCircle,
+      bg: 'bg-green-50 dark:bg-green-900/20',
+      border: 'border-green-500',
+      text: 'text-green-800 dark:text-green-200',
+      icon: FiCheckCircle,
       iconColor: 'text-green-500'
     },
     error: {
-      container: 'bg-red-100 dark:bg-red-900 border-red-500 text-red-800 dark:text-red-100',
-      icon: IoCloseCircle,
+      bg: 'bg-red-50 dark:bg-red-900/20',
+      border: 'border-red-500',
+      text: 'text-red-800 dark:text-red-200',
+      icon: FiAlertCircle,
       iconColor: 'text-red-500'
     },
     warning: {
-      container: 'bg-yellow-100 dark:bg-yellow-900 border-yellow-500 text-yellow-800 dark:text-yellow-100',
-      icon: IoWarning,
+      bg: 'bg-yellow-50 dark:bg-yellow-900/20',
+      border: 'border-yellow-500',
+      text: 'text-yellow-800 dark:text-yellow-200',
+      icon: FiAlertTriangle,
       iconColor: 'text-yellow-500'
     },
     info: {
-      container: 'bg-blue-100 dark:bg-blue-900 border-blue-500 text-blue-800 dark:text-blue-100',
-      icon: IoInformationCircle,
+      bg: 'bg-blue-50 dark:bg-blue-900/20',
+      border: 'border-blue-500',
+      text: 'text-blue-800 dark:text-blue-200',
+      icon: FiInfo,
       iconColor: 'text-blue-500'
     }
   };
 
-  const { container, icon: Icon, iconColor } = styles[type] || styles.info;
+  const variant = variants[type];
+  const Icon = variant.icon;
 
   return (
-    <div 
-      className={`flex items-start gap-3 p-4 rounded-lg border-l-4 ${container} shadow-md`}
-      role="alert"
-    >
-      <Icon className={`${iconColor} flex-shrink-0 mt-0.5`} size={24} />
-      <p className="flex-1 text-sm font-medium">{message}</p>
+    <div className={`${variant.bg} ${variant.text} border-l-4 ${variant.border} p-4 rounded-lg shadow-md flex items-start gap-3`}>
+      <Icon className={`${variant.iconColor} flex-shrink-0 mt-0.5`} size={20} />
+      <p className="flex-1">{message}</p>
       <button
         onClick={handleClose}
-        className="flex-shrink-0 hover:opacity-70 transition-opacity"
+        className={`${variant.iconColor} hover:opacity-70 transition-opacity flex-shrink-0`}
         aria-label="Close alert"
       >
-        <IoClose size={20} />
+        <FiX size={20} />
       </button>
     </div>
   );

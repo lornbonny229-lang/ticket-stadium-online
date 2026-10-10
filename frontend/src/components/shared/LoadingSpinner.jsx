@@ -1,23 +1,19 @@
-import React from 'react';
-
 /**
- * LoadingSpinner component with animated spinner
- * @param {string} size - Size variant: 'sm', 'md', or 'lg'
+ * LoadingSpinner Component
+ * @param {Object} props
+ * @param {string} props.size - Size of spinner: 'sm', 'md', or 'lg'
+ * @param {string} props.className - Additional CSS classes
  */
-const LoadingSpinner = ({ size = 'md' }) => {
+const LoadingSpinner = ({ size = 'md', className = '' }) => {
   const sizeClasses = {
-    sm: 'w-6 h-6 border-2',
-    md: 'w-10 h-10 border-3',
-    lg: 'w-16 h-16 border-4'
+    sm: 'w-6 h-6',
+    md: 'w-12 h-12',
+    lg: 'w-16 h-16'
   };
 
   return (
-    <div className="flex justify-center items-center">
-      <div 
-        className={`${sizeClasses[size]} border-blue-600 border-t-transparent rounded-full animate-spin`}
-        role="status"
-        aria-label="Loading"
-      />
+    <div className={`flex justify-center items-center ${className}`}>
+      <div className={`${sizeClasses[size]} border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin`}></div>
     </div>
   );
 };

@@ -1,100 +1,99 @@
-import React from 'react';
-import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
+import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 
 /**
- * Pagination component
- * @param {number} currentPage - Current active page (1-indexed)
- * @param {number} totalPages - Total number of pages
- * @param {function} onPageChange - Callback when page changes
+ * Pagination Component
+ * @param {Object} props
+ * @param {number} props.currentPage - Current page number (1-indexed)
+ * @param {number} props.totalPages - Total number of pages
+ * @param {Function} props.onPageChange - Page change handler
  */
 const Pagination = ({ currentPage, totalPages, onPageChange }) => {
   if (totalPages <= 1) return null;
 
-  const pages = [];
-  const maxVisible = 5;
+  const getPageNumbers = () => {
+    const pages = [];
+    const maxVisible = 5;
 
-  let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
-  let endPage = Math.min(totalPages, startPage + maxVisible - 1);
-
-  if (endPage - startPage < maxVisible - 1) {
-    startPage = Math.max(1, endPage - maxVisible + 1);
-  }
-
-  for (let i = startPage; i <= endPage; i++) {
-    pages.push(i);
-  }
-
-  const handlePageChange = (page) => {
-    if (page >= 1 && page <= totalPages && page !== currentPage) {
-      onPageChange(page);
+    if (totalPages <= maxVisible) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      if (currentPage <= 3) {
+        for (let i = 1; i <= 4; i++) {
+          pages.push(i);
+        }
+        pages.push('...');
+        pages.push(totalPages);
+      } else if (currentPage >= totalPages - 2) {
+        pages.push(1);
+        pages.push('...');
+        for (let i = totalPages - 3; i <= totalPages; i++) {
+          pages.push(i);
+        }
+      } else {
+        pages.push(1);
+        pages.push('...');
+        pages.push(currentPage - 1);
+        pages.push(currentPage);
+        pages.push(currentPage + 1);
+        pages.push('...');
+        pages.push(totalPages);
+      }
     }
+
+    return pages;
   };
+
+  const pageNumbers = getPageNumbers();
 
   return (
     <div className="flex items-center justify-center gap-2 mt-6">
-      {/* Previous Button */}
       <button
-        onClick={() => handlePageChange(currentPage - 1)}
+        onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage === 1}
-        className="p-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="flex items-center gap-1 px-3 py-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         aria-label="Previous page"
       >
-        <IoChevronBack size={20} />
+        <FiChevronLeft size={18} />
+        <span>Prev</span>
       </button>
 
-      {/* First page + ellipsis */}
-      {startPage > 1 && (
-        <>
+      {pageNumbers.map((page, index) => {
+        if (page === '...') {
+          return (
+            <span 
+              key={`ellipsis-${index}`} 
+              className="px-3 py-2 text-gray-500 dark:text-gray-400"
+            >
+              ...
+            </span>
+          );
+        }
+
+        return (
           <button
-            onClick={() => handlePageChange(1)}
-            className="px-4 py-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+            key={page}
+            onClick={() => onPageChange(page)}
+            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+              currentPage === page
+                ? 'bg-blue-600 text-white'
+                : 'bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'
+            }`}
           >
-            1
+            {page}
           </button>
-          {startPage > 2 && (
-            <span className="text-gray-500 dark:text-gray-400">...</span>
-          )}
-        </>
-      )}
+        );
+      })}
 
-      {/* Page Numbers */}
-      {pages.map(page => (
-        <button
-          key={page}
-          onClick={() => handlePageChange(page)}
-          className={`px-4 py-2 rounded-lg border transition-colors ${
-            page === currentPage
-              ? 'bg-blue-600 text-white border-blue-600'
-              : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700'
-          }`}
-        >
-          {page}
-        </button>
-      ))}
-
-      {/* Last page + ellipsis */}
-      {endPage < totalPages && (
-        <>
-          {endPage < totalPages - 1 && (
-            <span className="text-gray-500 dark:text-gray-400">...</span>
-          )}
-          <button
-            onClick={() => handlePageChange(totalPages)}
-            className="px-4 py-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
-          >
-            {totalPages}
-          </button>
-        </>
-      )}
-
-      {/* Next Button */}
       <button
-        onClick={() => handlePageChange(currentPage + 1)}
+        onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage === totalPages}
-        className="p-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="flex items-center gap-1 px-3 py-2 rounded-lg bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         aria-label="Next page"
       >
-        <IoChevronForward size={20} />
+        <span>Next</span>
+        <FiChevronRight size={18} />
       </button>
     </div>
   );

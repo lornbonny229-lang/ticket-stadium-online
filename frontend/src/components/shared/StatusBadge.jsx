@@ -1,8 +1,7 @@
-import React from 'react';
-
 /**
- * StatusBadge component for displaying booking/payment status
- * @param {string} status - Status value: 'pending', 'confirmed', 'cancelled', 'completed'
+ * StatusBadge Component
+ * @param {Object} props
+ * @param {string} props.status - Status: 'pending', 'confirmed', 'cancelled', 'completed', 'paid', 'failed'
  */
 const StatusBadge = ({ status }) => {
   const statusMap = {
@@ -11,16 +10,15 @@ const StatusBadge = ({ status }) => {
     cancelled: 'badge-danger',
     completed: 'badge-success',
     paid: 'badge-success',
-    failed: 'badge-danger',
-    refunded: 'badge-danger'
+    failed: 'badge-danger'
   };
 
-  const normalizedStatus = status?.toLowerCase() || 'pending';
-  const badgeClass = statusMap[normalizedStatus] || 'badge-info';
+  const badgeClass = statusMap[status?.toLowerCase()] || 'badge-info';
+  const displayText = status ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : '';
 
   return (
     <span className={badgeClass}>
-      {status}
+      {displayText}
     </span>
   );
 };
