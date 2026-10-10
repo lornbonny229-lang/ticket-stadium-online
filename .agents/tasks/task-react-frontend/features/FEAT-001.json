@@ -1,0 +1,37 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Core infrastructure: Context providers (AuthContext with login/logout/register, ThemeContext for dark mode, BookingContext for cart state), utility helpers (date/currency formatting, form validation), and API service layer wrapping axios with typed methods for all backend endpoints. This establishes the foundation all other features depend on.",
+  "status": "completed",
+  "steps": [
+    "Create src/contexts/AuthContext.jsx with useAuth hook, login/register/logout methods, user state from localStorage, token management, and automatic token refresh on app load. Uses src/api/axios.js instance for /auth/* endpoints.",
+    "Create src/contexts/ThemeContext.jsx with useTheme hook, dark/light mode toggle persisted to localStorage, and className application to document root.",
+    "Create src/contexts/BookingContext.jsx with useBooking hook to manage booking flow state: selectedSeats array, currentEvent, totalAmount, addSeat/removeSeat/clearBooking methods.",
+    "Create src/utils/formatDate.js with formatDate(date), formatTime(time), formatDateTime(datetime) using date-fns library.",
+    "Create src/utils/formatCurrency.js with formatCurrency(amount) returning USD format with $ symbol.",
+    "Create src/utils/validations.js with validateEmail(email), validatePhone(phone), validatePassword(password) returning {valid: boolean, error: string}.",
+    "Create src/services/api.js re-exporting the axios instance from ../api/axios.js as default, and adding handleApiError(error) helper that extracts error.response.data.message.",
+    "Create src/services/authService.js with methods: login(email, password), register(userData), logout(), getUser(), updateProfile(userData). All use api instance and return {data, error} format.",
+    "Create src/services/eventService.js with methods: getEvents(params), getEventById(id), getStadiums(), getStadiumById(id). Return {data, error}.",
+    "Create src/services/seatService.js with methods: getSeats(stadiumId, eventId), checkAvailability(seatIds). Return {data, error}.",
+    "Create src/services/bookingService.js with methods: createBooking(bookingData), getBookings(), getBookingById(id), cancelBooking(id). Return {data, error}.",
+    "Create src/services/paymentService.js with methods: processPayment(paymentData), checkPaymentStatus(id). Return {data, error}.",
+    "Create src/services/ticketService.js with methods: getTickets(), getTicketByBookingId(bookingId), downloadTicket(bookingId). Return {data, error}.",
+    "Create src/services/adminService.js with methods: getDashboardStats(), getStadiums/createStadium/updateStadium/deleteStadium, getEvents/createEvent/updateEvent/deleteEvent, generateSeats(stadiumId, config), getBookings/updateBookingStatus/refund, getUsers/updateUser/toggleBlockUser, getReports(type). Return {data, error}."
+  ],
+  "acceptance_criteria": [
+    "AuthContext provides login/register/logout and persists token to localStorage, user state accessible via useAuth hook",
+    "ThemeContext toggles dark mode class on document root and persists preference",
+    "BookingContext manages selectedSeats array with add/remove/clear methods",
+    "All utility functions in utils/ handle edge cases (null, undefined, invalid formats) gracefully",
+    "All service methods in services/ call correct API endpoints from backend/routes/api.php, include auth token via axios interceptor, and return consistent {data, error} format",
+    "Service error handling extracts backend validation errors from error.response.data"
+  ],
+  "verification": [
+    "Start frontend dev server: cd frontend && npm run dev",
+    "Open browser console at http://localhost:5173, import and test: AuthContext.login() returns token, ThemeContext.toggleTheme() changes document class, formatCurrency(1234.56) returns '$1,234.56'",
+    "Verify no console errors on page load, contexts initialize without crashing"
+  ],
+  "blocked_reason": null,
+  "findings": "All core infrastructure implemented successfully. Context providers (Auth, Theme, Booking) with hooks created. Utility helpers for date/currency formatting and form validation implemented using date-fns. Complete API service layer created with consistent {data, error} return format for all endpoints. AuthContext manages token in localStorage with automatic loading on mount. ThemeContext persists dark/light mode preference. BookingContext tracks selected seats and calculates totals. All service methods properly handle errors via handleApiError helper."
+}
