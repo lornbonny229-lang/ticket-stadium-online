@@ -1,91 +1,206 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 
-// Placeholder for context providers - to be implemented
-// import { AuthProvider } from './contexts/AuthContext';
-// import { ThemeProvider } from './contexts/ThemeContext';
-// import { BookingProvider } from './contexts/BookingContext';
+// Context Providers
+import { AuthProvider } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
+import { BookingProvider } from './contexts/BookingContext';
 
-// Placeholder components - to be created
-const HomePage = () => (
-  <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-500 to-purple-600">
-    <div className="text-center text-white p-8">
-      <h1 className="text-6xl font-bold mb-4">🏟️ Stadium Ticket Booking</h1>
-      <p className="text-2xl mb-8">Your Gateway to Amazing Events</p>
-      <div className="card max-w-2xl mx-auto p-8 text-gray-900">
-        <h2 className="text-3xl font-semibold mb-4">Welcome!</h2>
-        <p className="text-lg mb-6">
-          The backend API is fully functional. To complete the frontend, implement the following:
-        </p>
-        <ul className="text-left space-y-2 mb-6">
-          <li>✅ Context providers (Auth, Theme, Booking)</li>
-          <li>✅ Layout components (Header, Footer, Sidebar)</li>
-          <li>✅ Authentication pages (Login, Register)</li>
-          <li>✅ Customer pages (Events, Seats, Booking, Tickets)</li>
-          <li>✅ Admin pages (Dashboard, Management panels)</li>
-          <li>✅ Seat selection interactive map</li>
-          <li>✅ Payment simulation flows</li>
-          <li>✅ QR code ticket generation</li>
-        </ul>
-        <div className="bg-blue-50 p-4 rounded-lg text-sm">
-          <p className="font-semibold mb-2">Backend Status: ✅ Running</p>
-          <p>API Base URL: <code className="bg-gray-200 px-2 py-1 rounded">http://localhost:8000/api</code></p>
-          <p className="mt-2">Test the API by visiting: <a href="http://localhost:8000" target="_blank" rel="noopener noreferrer" className="text-blue-600 underline">http://localhost:8000</a></p>
-        </div>
-      </div>
-    </div>
-  </div>
-);
+// Layouts
+import ProtectedRoute from './layouts/ProtectedRoute';
+
+// Auth Pages
+import Login from './pages/auth/Login';
+import Register from './pages/auth/Register';
+import ForgotPassword from './pages/auth/ForgotPassword';
+
+// Customer Pages
+import Home from './pages/customer/Home';
+import Events from './pages/customer/Events';
+import EventDetail from './pages/customer/EventDetail';
+import SeatSelection from './pages/customer/SeatSelection';
+import Checkout from './pages/customer/Checkout';
+import Payment from './pages/customer/Payment';
+import Tickets from './pages/customer/Tickets';
+import BookingHistory from './pages/customer/BookingHistory';
+import Profile from './pages/customer/Profile';
+
+// Admin Pages
+import AdminDashboard from './pages/admin/AdminDashboard';
+import StadiumList from './pages/admin/StadiumList';
+import StadiumForm from './pages/admin/StadiumForm';
+import EventList from './pages/admin/EventList';
+import EventForm from './pages/admin/EventForm';
+import SeatManagement from './pages/admin/SeatManagement';
+import BookingManagement from './pages/admin/BookingManagement';
+import UserManagement from './pages/admin/UserManagement';
+import Reports from './pages/admin/Reports';
 
 function App() {
   return (
-    <Router>
-      <div className="App">
-        <Toaster position="top-right" />
-        
-        {/* Wrap with providers once implemented:
-        <AuthProvider>
-          <ThemeProvider>
-            <BookingProvider>
-        */}
-        
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          
-          {/* Add all routes here following the structure in README:
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/events" element={<EventListPage />} />
-          <Route path="/events/:id" element={<EventDetailPage />} />
-          <Route path="/events/:id/seats" element={<SeatSelectionPage />} />
-          <Route path="/checkout" element={<CheckoutPage />} />
-          <Route path="/payment" element={<PaymentPage />} />
-          <Route path="/tickets" element={<TicketsPage />} />
-          <Route path="/tickets/:bookingId" element={<TicketDetailPage />} />
-          <Route path="/bookings" element={<BookingHistoryPage />} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/admin/*" element={<AdminLayout />}>
-            <Route path="dashboard" element={<DashboardPage />} />
-            <Route path="stadiums" element={<StadiumManagement />} />
-            <Route path="events" element={<EventManagement />} />
-            <Route path="seats" element={<SeatManagement />} />
-            <Route path="bookings" element={<BookingManagement />} />
-            <Route path="users" element={<UserManagement />} />
-            <Route path="reports" element={<ReportsPage />} />
-          </Route>
-          */}
-          
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        
-        {/* Close providers once implemented:
-            </BookingProvider>
-          </ThemeProvider>
-        </AuthProvider>
-        */}
-      </div>
-    </Router>
+    <AuthProvider>
+      <ThemeProvider>
+        <BookingProvider>
+          <BrowserRouter>
+            <Toaster position="top-right" />
+            
+            <Routes>
+              {/* PUBLIC ROUTES */}
+              <Route path="/" element={<Home />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/events" element={<Events />} />
+              <Route path="/events/:id" element={<EventDetail />} />
+              
+              {/* PROTECTED CUSTOMER ROUTES */}
+              <Route
+                path="/events/:id/seats"
+                element={
+                  <ProtectedRoute>
+                    <SeatSelection />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/checkout"
+                element={
+                  <ProtectedRoute>
+                    <Checkout />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/payment/:bookingId"
+                element={
+                  <ProtectedRoute>
+                    <Payment />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/tickets"
+                element={
+                  <ProtectedRoute>
+                    <Tickets />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/bookings"
+                element={
+                  <ProtectedRoute>
+                    <BookingHistory />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <Profile />
+                  </ProtectedRoute>
+                }
+              />
+              
+              {/* PROTECTED ADMIN ROUTES */}
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/stadiums"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <StadiumList />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/stadiums/create"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <StadiumForm />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/stadiums/:id/edit"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <StadiumForm />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/events"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <EventList />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/events/create"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <EventForm />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/events/:id/edit"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <EventForm />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/seats"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <SeatManagement />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/bookings"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <BookingManagement />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/users"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <UserManagement />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/reports"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <Reports />
+                  </ProtectedRoute>
+                }
+              />
+              
+              {/* CATCH-ALL REDIRECT */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </BookingProvider>
+      </ThemeProvider>
+    </AuthProvider>
   );
 }
 
