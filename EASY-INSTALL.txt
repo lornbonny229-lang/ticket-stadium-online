@@ -1,0 +1,80 @@
+================================================================================
+EASIEST WAY TO INSTALL - STEP BY STEP
+================================================================================
+
+STEP 1: Run Composer Install
+-----------------------------
+In your Command Prompt window (which is already open), type:
+
+    composer update --ignore-platform-reqs --prefer-dist
+
+Press Enter and WAIT. It will take 2-5 minutes.
+
+You'll see lots of text scrolling. Wait for it to say:
+    "Generating autoload files"
+    "Generating optimized autoload files"
+
+This means it's done!
+
+
+STEP 2: Check if it worked
+---------------------------
+Type:
+
+    dir vendor\autoload.php
+
+If you see the file = SUCCESS! ✅
+If "File Not Found" = Try again ❌
+
+
+STEP 3: Setup Database
+----------------------
+Make sure MySQL is running in XAMPP, then type:
+
+    php artisan migrate
+
+Press Enter. Then type:
+
+    php artisan db:seed
+
+Press Enter.
+
+
+STEP 4: Start Backend Server
+-----------------------------
+Type:
+
+    php artisan serve
+
+Keep this window OPEN!
+
+
+STEP 5: Start Frontend Server
+------------------------------
+Open a NEW Command Prompt window and type:
+
+    cd "d:\ticket stadium online\frontend"
+    npm run dev
+
+Keep this window OPEN too!
+
+
+STEP 6: Test Login
+-------------------
+Open browser: http://localhost:5173
+
+Login with:
+    Email: admin@stadium.com
+    Password: password
+
+
+================================================================================
+DONE! Both servers should be running.
+================================================================================
+
+Backend: http://localhost:8000
+Frontend: http://localhost:5173
+
+Keep both Command Prompt windows open while using the website!
+
+================================================================================

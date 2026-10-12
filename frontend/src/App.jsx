@@ -37,12 +37,20 @@ import BookingManagement from './pages/admin/BookingManagement';
 import UserManagement from './pages/admin/UserManagement';
 import Reports from './pages/admin/Reports';
 
+// Staff Pages
+import StaffDashboard from './pages/staff/StaffDashboard';
+
 function App() {
   return (
     <AuthProvider>
       <ThemeProvider>
         <BookingProvider>
-          <BrowserRouter>
+          <BrowserRouter
+            future={{
+              v7_startTransition: true,
+              v7_relativeSplatPath: true
+            }}
+          >
             <Toaster position="top-right" />
             
             <Routes>
@@ -100,6 +108,16 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <Profile />
+                  </ProtectedRoute>
+                }
+              />
+              
+              {/* PROTECTED STAFF ROUTES */}
+              <Route
+                path="/staff"
+                element={
+                  <ProtectedRoute staffOnly={true}>
+                    <StaffDashboard />
                   </ProtectedRoute>
                 }
               />

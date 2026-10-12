@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FiEdit, FiShield, FiLock, FiUnlock } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import AdminLayout from '../../layouts/AdminLayout';
@@ -46,11 +46,14 @@ const UserManagement = () => {
   };
 
   const filterUsers = () => {
+    // Ensure users is an array before filtering
+    const usersList = Array.isArray(users) ? users : [];
+    
     if (!searchTerm) {
-      setFilteredUsers(users);
+      setFilteredUsers(usersList);
     } else {
       setFilteredUsers(
-        users.filter(user =>
+        usersList.filter(user =>
           user.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
           user.email?.toLowerCase().includes(searchTerm.toLowerCase())
         )

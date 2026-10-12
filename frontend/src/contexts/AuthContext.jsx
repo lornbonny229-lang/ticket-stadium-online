@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/axios';
 
 const AuthContext = createContext(null);
@@ -36,7 +36,7 @@ export const AuthProvider = ({ children }) => {
   const login = async (email, password) => {
     try {
       const response = await api.post('/auth/login', { email, password });
-      const { token: authToken, user: userData } = response.data;
+      const { token: authToken, user: userData } = response.data.data;
       
       setToken(authToken);
       setUser(userData);
@@ -55,7 +55,7 @@ export const AuthProvider = ({ children }) => {
   const register = async (userData) => {
     try {
       const response = await api.post('/auth/register', userData);
-      const { token: authToken, user: newUser } = response.data;
+      const { token: authToken, user: newUser } = response.data.data;
       
       setToken(authToken);
       setUser(newUser);
@@ -92,7 +92,7 @@ export const AuthProvider = ({ children }) => {
   const updateProfile = async (userData) => {
     try {
       const response = await api.put('/auth/profile', userData);
-      const updatedUser = response.data.user;
+      const updatedUser = response.data.data;
       
       setUser(updatedUser);
       localStorage.setItem('user', JSON.stringify(updatedUser));

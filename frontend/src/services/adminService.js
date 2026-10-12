@@ -8,7 +8,7 @@ import api, { handleApiError } from './api';
  */
 export const getDashboardStats = async () => {
   try {
-    const response = await api.get('/admin/dashboard');
+    const response = await api.get('/admin/dashboard/stats');
     return { data: response.data, error: null };
   } catch (error) {
     return { data: null, error: handleApiError(error) };

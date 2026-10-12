@@ -66,8 +66,19 @@ const Login = () => {
       setAlert({ type: 'error', message: error });
     } else {
       setAlert({ type: 'success', message: 'Login successful! Redirecting...' });
+      
+      // Redirect based on user role
+      // data structure: { success: true, data: { token, user: { role, ... } } }
+      const userRole = data?.data?.user?.role;
+      
       setTimeout(() => {
-        navigate('/');
+        if (userRole === 'admin') {
+          navigate('/admin');
+        } else if (userRole === 'staff') {
+          navigate('/staff');
+        } else {
+          navigate('/');
+        }
       }, 1000);
     }
   };

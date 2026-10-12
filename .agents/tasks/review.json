@@ -1,0 +1,24 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    "Frontend pages missing entirely — Create all customer pages (Home, Events, EventDetail, SeatSelection, Checkout, Payment, Tickets, BookingHistory, Profile) with real implementations, not stubs. Each page should connect to the backend API via the axios instance and render actual UI.",
+    "Admin dashboard and management pages absent — Build all admin pages (Dashboard with charts, StadiumManagement, EventManagement, SeatManagement, BookingManagement, UserManagement, Reports) with CRUD forms, data tables, and API integration.",
+    "Authentication contexts not implemented — Create AuthContext to manage user state, login/logout, token storage, and role-based route guards. ThemeContext and BookingContext (for cart state during seat selection) are also referenced but missing.",
+    "Interactive seat map component missing — Implement SeatMap.jsx with grid rendering, seat state colors (green/yellow/red for available/selected/booked), click selection, VIP section differentiation, and real-time availability checking against the backend.",
+    "Payment simulation components absent — Build payment method selection UI and simulated payment flows for KHQR, ABA Pay, Wing, and credit card. Should call the backend payment processing endpoint and show confirmation.",
+    "QR code display not implemented — Use qrcode.react to render the QR code data returned from the backend in the ticket view. The backend generates the data but the frontend has no way to display it.",
+    "No layout components — Header, Footer, Sidebar, and AdminLayout components are referenced in commented routes but don't exist. Create these for navigation, user menu, and admin sidebar.",
+    "PDF ticket generation incomplete — Backend has download endpoint but no actual PDF generation (jspdf and html2canvas are installed in frontend package.json but unused). Implement ticket PDF download with QR code, event details, and seat numbers.",
+    "Missing protected route logic — No route guards or PrivateRoute component to enforce authentication or admin role checks on protected pages.",
+    "XSS risk in user-generated content fields — Event descriptions, stadium descriptions, and user names stored in the database are returned in JSON responses without explicit escaping. If a frontend page renders these as HTML (e.g., dangerouslySetInnerHTML), XSS is possible. Add explicit validation to reject HTML tags in these fields or escape on output.",
+    "User block feature is a stub — AdminUserController::toggleBlock returns a hardcoded simulation message. Add a blocked_at timestamp or is_blocked boolean field to the users table, update the User model, and enforce blocking in auth middleware.",
+    "No rate limiting on authentication endpoints — Login, register, and forgot-password endpoints lack throttling. Add Laravel's RateLimiter middleware to prevent brute-force attacks (e.g., 5 attempts per minute on /api/auth/login).",
+    "Password reset is simulated — AuthController::forgotPassword returns a success message but doesn't send an email or generate a reset token. Implement Laravel's password reset flow with tokens table and email notifications if email functionality is in scope, or document that it's intentionally a demo stub.",
+    "Event image upload not handled — Events table has event_image field as a nullable string, but there's no file upload logic. Admin event creation accepts event_image as a string (likely a URL or base64). Clarify whether this should be a file upload with storage or if external URLs are acceptable.",
+    "Missing test coverage — No test files exist. At minimum, add feature tests for booking creation (double-booking prevention), payment processing, and authentication to verify critical paths.",
+    "Booking cancellation logic asymmetry — Customer BookingController::cancel prevents cancellation of confirmed bookings with completed payments, but Admin BookingController::updateStatus can change any booking status without checking payment. This could orphan payment records. Add payment status validation to admin status updates.",
+    "Seat status field ambiguity — Seats table has a status field (available/reserved/booked), but booking logic checks seat availability by querying BookingDetails, ignoring this field. Either remove the field and rely entirely on BookingDetails, or update seat.status when bookings are created/cancelled to keep them in sync.",
+    "No frontend build verification — The frontend has package.json and vite.config.js but no confirmation that npm install and npm run dev execute successfully. Verify dependencies install and the dev server starts without errors."
+  ],
+  "reviewDoc": "d:\\ticket stadium online\\.agents\\tasks\\review-doc.md"
+}

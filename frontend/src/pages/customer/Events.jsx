@@ -22,7 +22,7 @@ const Events = () => {
     search: searchParams.get('search') || '',
     stadium_id: searchParams.get('stadium_id') || '',
     date: searchParams.get('date') || '',
-    status: 'active'
+    status: 'upcoming'
   });
   
   const [pagination, setPagination] = useState({
@@ -33,16 +33,32 @@ const Events = () => {
 
   useEffect(() => {
     fetchStadiums();
-  }, []);
+  }, []); // Only run once on mount
 
   useEffect(() => {
-    fetchEvents();
-  }, [filters, pagination.currentPage]);
+    // Debounce API calls - wait 300ms after filters/page change
+    const timeoutId = setTimeout(() => {
+      fetchEvents();
+    }, 300);
+    
+    return () => clearTimeout(timeoutId);
+  }, [filters.search, filters.stadium_id, filters.date, filters.status, pagination.currentPage]);
 
   const fetchStadiums = async () => {
-    const { data } = await getStadiums();
-    if (data) {
-      setStadiums(data?.data || data || []);
+    try {
+      const { data } = await getStadiums();
+      if (data) {
+        let stadiumsList = [];
+        if (Array.isArray(data)) {
+          stadiumsList = data;
+        } else if (data && Array.isArray(data.data)) {
+          stadiumsList = data.data;
+        }
+        setStadiums(stadiumsList);
+      }
+    } catch (err) {
+      console.error('Error fetching stadiums:', err);
+      setStadiums([]);
     }
   };
 
@@ -50,35 +66,60 @@ const Events = () => {
     setLoading(true);
     setError(null);
     
-    const params = {
-      ...filters,
-      page: pagination.currentPage,
-      limit: pagination.perPage
-    };
-    
-    // Remove empty filters
-    Object.keys(params).forEach(key => {
-      if (!params[key]) delete params[key];
-    });
-    
-    const { data, error: apiError } = await getEvents(params);
-    
-    setLoading(false);
-    
-    if (apiError) {
-      setError(apiError);
-    } else {
-      // Handle both paginated and non-paginated responses
-      if (data?.data) {
-        setEvents(data.data);
-        setPagination(prev => ({
-          ...prev,
-          totalPages: data.last_page || data.total_pages || 1,
-          currentPage: data.current_page || prev.currentPage
-        }));
+    try {
+      const params = {
+        ...filters,
+        page: pagination.currentPage,
+        limit: pagination.perPage
+      };
+      
+      // Remove empty filters
+      Object.keys(params).forEach(key => {
+        if (!params[key]) delete params[key];
+      });
+      
+      const { data, error: apiError } = await getEvents(params);
+      
+      if (apiError) {
+        setError(apiError);
+        setEvents([]);
       } else {
-        setEvents(data || []);
+        // API returns paginated: { success: true, data: { data: [...], current_page, last_page, etc } }
+        let eventsList = [];
+        let totalPages = 1;
+        let currentPageNum = pagination.currentPage;
+        
+        if (data?.data?.data && Array.isArray(data.data.data)) {
+          // Paginated response
+          eventsList = data.data.data;
+          totalPages = data.data.last_page || 1;
+          currentPageNum = data.data.current_page || pagination.currentPage;
+        } else if (Array.isArray(data?.data)) {
+          eventsList = data.data;
+        } else if (Array.isArray(data)) {
+          eventsList = data;
+        }
+        
+        setEvents(eventsList);
+        
+        // Only update pagination if values actually changed
+        // Use separate comparison to avoid unnecessary state updates
+        setPagination(prev => {
+          if (prev.totalPages === totalPages) {
+            return prev; // Return same reference if no change
+          }
+          return {
+            ...prev,
+            totalPages: totalPages
+          };
+        });
       }
+    } catch (err) {
+      console.error('Error fetching events:', err);
+      setError('Failed to load events');
+      setEvents([]);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -118,7 +159,7 @@ const Events = () => {
       search: '',
       stadium_id: '',
       date: '',
-      status: 'active'
+      status: 'upcoming'
     });
     setPagination(prev => ({ ...prev, currentPage: 1 }));
     setSearchParams({});
@@ -169,7 +210,7 @@ const Events = () => {
                 className="input-field"
               >
                 <option value="">All Stadiums</option>
-                {stadiums.map(stadium => (
+                {Array.isArray(stadiums) && stadiums.map(stadium => (
                   <option key={stadium.id} value={stadium.id}>
                     {stadium.stadium_name}
                   </option>

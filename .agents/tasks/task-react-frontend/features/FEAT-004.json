@@ -1,0 +1,42 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "Admin dashboard and management pages: AdminDashboard with stats and charts using recharts, StadiumManagement CRUD with list/form, EventManagement CRUD with image upload, SeatManagement with bulk generation, BookingManagement with status updates and refunds, UserManagement with block/unblock, and Reports with export. All pages use AdminLayout and ProtectedRoute with adminOnly flag.",
+  "status": "completed",
+  "steps": [
+    "Create src/pages/admin/AdminDashboard.jsx fetching adminService.getDashboardStats(), displays stat cards (total users, events, bookings, revenue), monthly revenue chart using recharts LineChart, recent bookings table. Uses AdminLayout and ProtectedRoute adminOnly.",
+    "Create src/pages/admin/StadiumList.jsx fetching adminService.getStadiums(), displays table with stadium_name, location, capacity, action buttons (Edit, Delete), 'Add Stadium' button navigates to /admin/stadiums/create. Uses AdminLayout and ProtectedRoute adminOnly.",
+    "Create src/pages/admin/StadiumForm.jsx with form fields (stadium_name, location, capacity, description), handles both create and edit modes based on URL param (id), calls adminService.createStadium() or updateStadium(id), redirects to /admin/stadiums on success. Uses AdminLayout and ProtectedRoute adminOnly.",
+    "Create src/pages/admin/EventList.jsx fetching adminService.getEvents(), displays table with event_name, stadium, event_date, ticket_price, status, action buttons (Edit, Delete, Toggle Status), 'Add Event' button. Uses AdminLayout and ProtectedRoute adminOnly.",
+    "Create src/pages/admin/EventForm.jsx with form fields (event_name, stadium_id dropdown, description, event_date, start_time, end_time, ticket_price, event_image file upload, status), handles create/edit, calls adminService.createEvent(formData with multipart) or updateEvent(id), redirects on success. Uses AdminLayout and ProtectedRoute adminOnly.",
+    "Create src/pages/admin/SeatManagement.jsx with stadium selector dropdown, 'Generate Seats' form with section (VIP/Regular), seat count, seat number prefix inputs, calls adminService.generateSeats(stadiumId, config), displays generated seats table with seat_number, section, seat_type, status. Uses AdminLayout and ProtectedRoute adminOnly.",
+    "Create src/pages/admin/BookingManagement.jsx fetching adminService.getBookings(), displays table with booking_id, user name, event name, booking_date, total_amount, booking_status badge, action buttons (View Details, Update Status modal, Refund button if paid). Uses AdminLayout and ProtectedRoute adminOnly.",
+    "Create src/pages/admin/UserManagement.jsx fetching adminService.getUsers(), displays table with user name, email, phone, role badge, registration date, Block/Unblock toggle button calling adminService.toggleBlockUser(id), Edit button opens modal with form to update user details. Uses AdminLayout and ProtectedRoute adminOnly.",
+    "Create src/pages/admin/Reports.jsx with date range selector, report type dropdown (Daily/Monthly/Event Performance), 'Generate Report' button calls adminService.getReports(type, params), displays results in table/chart, 'Export PDF' button calls adminService.getReports({...params, export: true}) and triggers browser download. Uses AdminLayout and ProtectedRoute adminOnly."
+  ],
+  "acceptance_criteria": [
+    "AdminDashboard loads stats from API, displays charts without errors, recharts renders line chart correctly",
+    "StadiumList displays all stadiums in table, delete confirms before calling API, edit navigates to form with pre-filled data",
+    "StadiumForm validates required fields, creates new stadium or updates existing, redirects to list on success",
+    "EventList displays events with formatted dates and prices, toggle status calls API and updates UI",
+    "EventForm handles file upload for event_image using FormData, stadium dropdown populated from API",
+    "SeatManagement generates seats in bulk, displays confirmation, table updates with new seats",
+    "BookingManagement displays all bookings, status update modal changes booking_status via API, refund button works",
+    "UserManagement displays users, block toggle calls API and updates UI immediately, edit modal saves changes",
+    "Reports generates report data, displays table/chart, export triggers PDF download from backend"
+  ],
+  "verification": [
+    "Start backend and frontend servers",
+    "Login as admin (admin@stadium.com / password from seeder)",
+    "Navigate to /admin, verify dashboard loads with stats and chart",
+    "Navigate to /admin/stadiums, click 'Add Stadium', fill form, submit, verify redirect and new stadium appears in list",
+    "Click Edit on stadium, verify form pre-fills, update capacity, save, verify change persists",
+    "Navigate to /admin/events, create new event with image upload, verify image displays in event detail",
+    "Navigate to /admin/seats, select stadium, generate 50 VIP seats, verify table updates",
+    "Navigate to /admin/bookings, update a booking status to 'confirmed', verify badge changes",
+    "Navigate to /admin/users, click Block on a user, verify toggle state changes",
+    "Navigate to /admin/reports, select Monthly report, generate, verify data displays, click Export PDF, verify download triggers"
+  ],
+  "blocked_reason": null,
+  "findings": "Successfully created all 9 admin pages with complete functionality:\n- AdminDashboard with stat cards, monthly revenue BarChart, event bookings PieChart, and recent bookings table\n- StadiumList and StadiumForm with full CRUD operations\n- EventList and EventForm with image upload preview and FormData handling\n- SeatManagement with bulk seat generation interface\n- BookingManagement with status updates, refund functionality, and pagination\n- UserManagement with block/unblock toggle and edit modal\n- Reports with date range selection, multiple report types (daily/monthly/event), recharts visualization, and PDF export using jsPDF with autotable\n\nAll pages use AdminLayout, ProtectedRoute with adminOnly=true, dark mode styling, LoadingSpinner, Alert components, Modal for confirmations, StatusBadge for status display, react-hot-toast for notifications, and adminService methods. All forms have inline validation with error messages."
+}

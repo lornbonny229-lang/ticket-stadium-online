@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiPlus, FiEdit, FiTrash2, FiFilter } from 'react-icons/fi';
 import toast from 'react-hot-toast';
@@ -40,10 +40,13 @@ const EventList = () => {
   };
 
   const filterEvents = () => {
+    // Ensure events is an array before filtering
+    const eventsList = Array.isArray(events) ? events : [];
+    
     if (statusFilter === 'all') {
-      setFilteredEvents(events);
+      setFilteredEvents(eventsList);
     } else {
-      setFilteredEvents(events.filter(event => event.status === statusFilter));
+      setFilteredEvents(eventsList.filter(event => event.status === statusFilter));
     }
   };
 
@@ -117,8 +120,9 @@ const EventList = () => {
                 className="input-field max-w-xs"
               >
                 <option value="all">All Events</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
+                <option value="upcoming">Upcoming</option>
+                <option value="ongoing">Ongoing</option>
+                <option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
               </select>
             </div>

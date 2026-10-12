@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiPlus, FiEdit, FiTrash2 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
@@ -27,7 +27,9 @@ const StadiumList = () => {
     if (err) {
       setError(err);
     } else {
-      setStadiums(data.stadiums || data || []);
+      // Backend returns { success: true, data: [...] }
+      const stadiumsList = data?.data || data?.stadiums || data || [];
+      setStadiums(Array.isArray(stadiumsList) ? stadiumsList : []);
     }
     setLoading(false);
   };

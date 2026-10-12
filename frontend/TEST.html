@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Quick Test</title>
+</head>
+<body>
+    <h1>If you see this, HTML works!</h1>
+    <button onclick="testBackend()">Test Backend</button>
+    <button onclick="testFrontend()">Test Frontend</button>
+    <pre id="output"></pre>
+    
+    <script>
+        function log(msg) {
+            document.getElementById('output').innerText += msg + '\n';
+        }
+        
+        async function testBackend() {
+            log('Testing backend...');
+            try {
+                const response = await fetch('http://localhost:8000/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'admin@stadium.com',
+                        password: 'password'
+                    })
+                });
+                const data = await response.json();
+                log('✓ Backend works!');
+                log(JSON.stringify(data, null, 2));
+            } catch (e) {
+                log('✗ Backend error: ' + e.message);
+            }
+        }
+        
+        async function testFrontend() {
+            log('Testing frontend...');
+            try {
+                const response = await fetch('http://localhost:5173');
+                const html = await response.text();
+                if (html.includes('root')) {
+                    log('✓ Frontend HTML loads!');
+                } else {
+                    log('✗ Frontend HTML missing root div');
+                }
+            } catch (e) {
+                log('✗ Frontend error: ' + e.message);
+            }
+        }
+        
+        log('Open browser console (F12) for more details');
+        log('Click buttons above to test backend and frontend');
+    </script>
+</body>
+</html>

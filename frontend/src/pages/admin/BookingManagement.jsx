@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FiEye, FiFilter, FiDollarSign } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import AdminLayout from '../../layouts/AdminLayout';
@@ -45,7 +45,8 @@ const BookingManagement = () => {
   };
 
   const filterBookings = () => {
-    let filtered = bookings;
+    // Ensure bookings is an array before filtering
+    let filtered = Array.isArray(bookings) ? bookings : [];
 
     // Filter by status
     if (statusFilter !== 'all') {

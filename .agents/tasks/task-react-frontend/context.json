@@ -1,0 +1,22 @@
+{
+  "project_type": "React 18 + Vite + Tailwind CSS frontend with Laravel API backend",
+  "language": "JavaScript (JSX)",
+  "build_system": "Vite 5.x with npm, frontend isolated from backend",
+  "test_framework": "none - no test framework configured",
+  "build_command": "cd frontend && npm run build",
+  "test_command": "none - verify by running dev server: cd frontend && npm run dev",
+  "verification_instructions": "Start dev server (npm run dev in frontend/), navigate to http://localhost:5173, test features manually in browser. Backend must be running at http://localhost:8000 with database seeded.",
+  "snapshot_or_generated_files": "none - no generated files to commit",
+  "environment_constraints": "Backend Laravel API must be running on localhost:8000 with MySQL database seeded. Vite proxy configured to forward /api and /sanctum to backend. Frontend runs on port 5173.",
+  "contribution_requirements": "No CONTRIBUTING.md or AGENTS.md found. Standard React/Vite practices apply. All frontend code goes in frontend/src/. Use functional components with hooks. Follow existing Tailwind utility class patterns in index.css.",
+  "key_patterns": "Axios instance in src/api/axios.js has interceptors for auth token (from localStorage) and 401 handling (redirect to /login). Tailwind custom classes defined in index.css: btn-primary, btn-secondary, card, input-field, seat-* classes for interactive seat map, badge-* for status. API base URL proxied via Vite to /api.",
+  "relevant_files": [
+    "frontend/src/App.jsx - routing scaffold with placeholder comments",
+    "frontend/src/api/axios.js - axios instance with auth interceptors",
+    "frontend/src/index.css - Tailwind custom component classes",
+    "frontend/tailwind.config.js - custom colors for stadium theme",
+    "frontend/package.json - all dependencies already installed",
+    "backend/routes/api.php - complete API endpoint reference"
+  ],
+  "directory_structure": "frontend/src/ needs: contexts/ (Auth, Theme, Booking), layouts/ (Header, Footer, CustomerLayout, AdminLayout), pages/auth/, pages/customer/, pages/admin/, components/shared/, services/ (API layer), utils/ (helpers). Backend fully complete at backend/ with all models, controllers, routes."
+}

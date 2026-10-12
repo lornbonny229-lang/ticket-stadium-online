@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FiGrid } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import AdminLayout from '../../layouts/AdminLayout';
@@ -29,13 +29,30 @@ const SeatManagement = () => {
 
   const fetchStadiums = async () => {
     setFetchLoading(true);
-    const { data, error: err } = await getStadiums();
-    if (err) {
-      setError(err);
-    } else {
-      setStadiums(data.stadiums || data || []);
+    try {
+      const { data, error: err } = await getStadiums();
+      if (err) {
+        setError(err);
+        setStadiums([]);
+      } else {
+        // Backend returns { success: true, data: [...] }
+        let stadiumsList = [];
+        if (data?.data && Array.isArray(data.data)) {
+          stadiumsList = data.data;
+        } else if (data?.stadiums && Array.isArray(data.stadiums)) {
+          stadiumsList = data.stadiums;
+        } else if (Array.isArray(data)) {
+          stadiumsList = data;
+        }
+        setStadiums(stadiumsList);
+      }
+    } catch (err) {
+      console.error('Error fetching stadiums:', err);
+      setError('Failed to load stadiums');
+      setStadiums([]);
+    } finally {
+      setFetchLoading(false);
     }
-    setFetchLoading(false);
   };
 
   const handleStadiumChange = (e) => {
@@ -152,7 +169,7 @@ const SeatManagement = () => {
               className={`input-field max-w-md ${errors.stadium ? 'border-red-500' : ''}`}
             >
               <option value="">Choose a stadium</option>
-              {stadiums.map((stadium) => (
+              {Array.isArray(stadiums) && stadiums.map((stadium) => (
                 <option key={stadium.id} value={stadium.id}>
                   {stadium.stadium_name} - {stadium.location}
                 </option>

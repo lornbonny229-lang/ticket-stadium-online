@@ -1,0 +1,40 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Shared components and layouts: Header with navigation and auth state, Footer, ProtectedRoute wrapper for auth, LoadingSpinner, Modal, Alert, shared UI elements like EventCard and StatusBadge, CustomerLayout and AdminLayout with sidebars. These are used across all pages and must come before page-specific components.",
+  "status": "completed",
+  "steps": [
+    "Create src/components/shared/LoadingSpinner.jsx with animated spinner using Tailwind, accepts size prop (sm/md/lg).",
+    "Create src/components/shared/Modal.jsx with backdrop, close button, title/children props, portal to document.body, click-outside-to-close.",
+    "Create src/components/shared/Alert.jsx with variants (success/error/warning/info), icon from react-icons, auto-dismiss after 5s.",
+    "Create src/components/shared/StatusBadge.jsx accepting status prop (pending/confirmed/cancelled/completed), returns span with appropriate badge-* class from index.css.",
+    "Create src/components/shared/EventCard.jsx accepting event object, displays event_image (or placeholder), event_name, event_date formatted, ticket_price formatted, stadium name, navigate to /events/{id} on click. Uses card-hover class.",
+    "Create src/components/shared/SearchBar.jsx with input-field class, search icon from react-icons, onSearch callback, debounced input (300ms).",
+    "Create src/components/shared/Pagination.jsx accepting currentPage, totalPages, onPageChange props, renders page buttons with disabled states.",
+    "Create src/layouts/Header.jsx with logo/brand, navigation links (Home, Events), auth state from useAuth (show Login/Register if logged out, Profile/Logout if logged in), theme toggle button from useTheme, responsive mobile menu.",
+    "Create src/layouts/Footer.jsx with copyright, links (About, Contact, Terms), social media icons from react-icons.",
+    "Create src/layouts/ProtectedRoute.jsx component that wraps children, checks useAuth().user, redirects to /login if not authenticated, accepts adminOnly prop to check user.role === 'admin'.",
+    "Create src/layouts/CustomerLayout.jsx with Header, main content area, Footer. Wraps customer pages.",
+    "Create src/layouts/AdminLayout.jsx with Header, vertical sidebar (Dashboard, Stadiums, Events, Seats, Bookings, Users, Reports links), main content area, responsive collapse on mobile. No Footer for admin."
+  ],
+  "acceptance_criteria": [
+    "LoadingSpinner renders centered animated spinner, Modal traps focus and closes on backdrop click",
+    "Alert auto-dismisses, StatusBadge renders correct color per status",
+    "EventCard displays all event info, navigates on click using react-router-dom useNavigate",
+    "SearchBar debounces input and calls onSearch callback",
+    "Pagination renders correct number of page buttons, disables prev/next appropriately",
+    "Header shows correct auth state, theme toggle works via ThemeContext",
+    "Footer renders all links and icons",
+    "ProtectedRoute redirects unauthenticated users to /login, checks adminOnly flag",
+    "CustomerLayout and AdminLayout render Header and children correctly, AdminLayout sidebar navigation works"
+  ],
+  "verification": [
+    "Start dev server: cd frontend && npm run dev",
+    "Navigate to http://localhost:5173, verify Header renders with navigation, Footer shows at bottom",
+    "Toggle theme button in Header, verify dark mode applies to page",
+    "Open browser console, test Modal by importing and rendering with isOpen=true, verify backdrop closes it",
+    "Verify LoadingSpinner renders centered, no console errors"
+  ],
+  "blocked_reason": null,
+  "findings": "Successfully implemented all 12 shared components and layouts:\n- 7 shared components: LoadingSpinner, Modal, Alert, StatusBadge, EventCard, SearchBar, Pagination\n- 5 layouts: Header, Footer, ProtectedRoute, CustomerLayout, AdminLayout\nAll components support dark mode, use Tailwind CSS classes from index.css, integrate with AuthContext and ThemeContext, and follow React Router v6 patterns. EventCard formats dates with date-fns and includes proper image error handling. Header includes responsive mobile menu. AdminLayout includes collapsible sidebar. Modal uses React portals. All components committed to git."
+}

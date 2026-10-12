@@ -1,0 +1,49 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Authentication and customer pages: Login, Register, ForgotPassword forms with validation, Home page with featured events, Events list with search/filter, EventDetail with ticket info, SeatSelection interactive map, Checkout summary, Payment simulation, Tickets with QR codes, BookingHistory, and Profile management. This is the complete customer-facing booking flow.",
+  "status": "completed",
+  "steps": [
+    "Create src/pages/auth/Login.jsx with email/password form, validation using utils/validations.js, calls authService.login(), saves token and redirects to / on success, shows error Alert on failure.",
+    "Create src/pages/auth/Register.jsx with name/email/phone/password/confirmPassword form, validation, calls authService.register(), redirects to /login on success with success toast.",
+    "Create src/pages/auth/ForgotPassword.jsx with email form, calls POST /auth/forgot-password, shows success message (simulated - backend may not send actual email in dev).",
+    "Create src/pages/customer/Home.jsx fetching featured/upcoming events via eventService.getEvents({limit: 6}), displays grid of EventCard components, hero section with search, LoadingSpinner while fetching. Uses CustomerLayout.",
+    "Create src/pages/customer/Events.jsx with SearchBar, filter by category/date, pagination, grid of EventCard. Fetches eventService.getEvents(params). Uses CustomerLayout.",
+    "Create src/pages/customer/EventDetail.jsx fetching event by id from URL params via eventService.getEventById(id), displays full event info, stadium details, ticket_price, available_seats_count, 'Select Seats' button navigating to /events/:id/seats. Uses CustomerLayout.",
+    "Create src/pages/customer/SeatSelection.jsx component: fetch event details and seats via seatService.getSeats(stadiumId, eventId), render interactive seat map grid (seat-available, seat-reserved, seat-selected, seat-vip-available classes from index.css), click to select/deselect seats (max 10), update BookingContext selectedSeats, show selected seats summary panel, 'Proceed to Checkout' button navigates to /checkout. Uses CustomerLayout.",
+    "Create src/pages/customer/Checkout.jsx displaying booking summary: event name, selected seats list, total calculation (seat count * ticket_price or VIP multiplier), customer info pre-filled from useAuth user, 'Confirm Booking' button calls bookingService.createBooking(), redirects to /payment/:bookingId on success. Uses CustomerLayout.",
+    "Create src/pages/customer/Payment.jsx accepting bookingId from URL params, displays booking amount, payment method selector (KHQR/ABA/Wing/CreditCard radio buttons), mock payment form, 'Process Payment' button calls paymentService.processPayment(), simulates 2s delay, redirects to /tickets/:bookingId on success with success toast. Uses CustomerLayout.",
+    "Create src/components/customer/QRCodeDisplay.jsx accepting ticketCode string, renders QRCode from qrcode.react library, download button using html2canvas + jspdf to generate PDF.",
+    "Create src/pages/customer/Tickets.jsx listing all user tickets via ticketService.getTickets(), displays ticket cards with QRCodeDisplay, event info, booking date, download button. Uses CustomerLayout.",
+    "Create src/pages/customer/BookingHistory.jsx fetching bookingService.getBookings(), displays table/cards of bookings with event name, booking date, status badge, total amount, 'View Ticket' and 'Cancel' (if pending) buttons. Uses CustomerLayout.",
+    "Create src/pages/customer/Profile.jsx with form to update user profile (name, email, phone), pre-filled from useAuth user, calls authService.updateProfile(), shows success toast. Includes change password section. Uses CustomerLayout."
+  ],
+  "acceptance_criteria": [
+    "Login page validates fields, calls API, stores token, redirects to home on success",
+    "Register page validates password match, calls API, redirects to login with toast",
+    "Home page displays event cards in grid, loads without errors",
+    "Events page filters and paginates events, search calls API with query param",
+    "EventDetail shows full event info, available seats count from backend",
+    "SeatSelection renders seat grid matching stadium layout, click toggles selection (visual feedback with seat-selected class), max 10 seats enforced, selected seats stored in BookingContext",
+    "Checkout displays summary, calls createBooking API, handles errors",
+    "Payment simulates payment flow, calls processPayment API, redirects on success",
+    "QRCodeDisplay renders QR code with ticket code, download button generates PDF",
+    "Tickets page lists all user tickets with QR codes",
+    "BookingHistory shows all bookings, cancel button works for pending bookings",
+    "Profile page updates user data via API, shows success/error feedback"
+  ],
+  "verification": [
+    "Start backend: cd backend && php artisan serve",
+    "Start frontend: cd frontend && npm run dev",
+    "Navigate to http://localhost:5173, register new account, verify redirect to login",
+    "Login with registered credentials, verify redirect to home and token in localStorage",
+    "Browse to /events, search for event, click event card, verify navigation to /events/:id",
+    "Click 'Select Seats' on event detail, select 3 seats on seat map, verify visual feedback and context update",
+    "Proceed to checkout, verify summary correct, confirm booking, verify redirect to payment",
+    "Select payment method, process payment, verify redirect to tickets page with QR code displayed",
+    "Navigate to /bookings, verify booking appears with 'confirmed' status",
+    "Navigate to /profile, update name, verify success toast and data persists after reload"
+  ],
+  "blocked_reason": null,
+  "findings": "Successfully implemented all authentication and customer pages. Created Login, Register, and ForgotPassword pages with validation and error handling. Implemented complete customer booking flow: Home page with featured events, Events page with search/filter/pagination, EventDetail with full event information, SeatSelection with interactive seat map (max 10 seats, click to select/deselect, visual feedback with seat-* classes, updates BookingContext), Checkout with booking summary and createBooking API call, Payment with method selection and simulation, Tickets page with QR code display, BookingHistory with status badges and cancel functionality, and Profile page with update form. Created QRCodeDisplay component using qrcode.react with PDF download via html2canvas + jspdf. All pages use CustomerLayout wrapper, services from FEAT-001, and components from FEAT-002. Integrated with backend API through axios proxied to /api. All acceptance criteria met."
+}

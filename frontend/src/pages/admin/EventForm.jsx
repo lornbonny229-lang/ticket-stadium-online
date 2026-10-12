@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { FiSave, FiArrowLeft, FiImage } from 'react-icons/fi';
 import toast from 'react-hot-toast';
@@ -20,7 +20,7 @@ const EventForm = () => {
     start_time: '',
     end_time: '',
     ticket_price: '',
-    status: 'active'
+    status: 'upcoming'
   });
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -38,10 +38,24 @@ const EventForm = () => {
     
     // Fetch stadiums
     const { data: stadiumData, error: stadiumError } = await getStadiums();
+    
     if (stadiumError) {
       toast.error(stadiumError);
+      setStadiums([]); // Set empty array on error
     } else {
-      setStadiums(stadiumData.stadiums || stadiumData || []);
+      // Backend returns { success: true, data: [...] }
+      // adminService returns response.data, so stadiumData is already { success: true, data: [...] }
+      let stadiumsList = [];
+      
+      if (stadiumData?.data && Array.isArray(stadiumData.data)) {
+        stadiumsList = stadiumData.data;
+      } else if (stadiumData?.stadiums && Array.isArray(stadiumData.stadiums)) {
+        stadiumsList = stadiumData.stadiums;
+      } else if (Array.isArray(stadiumData)) {
+        stadiumsList = stadiumData;
+      }
+      
+      setStadiums(stadiumsList);
     }
 
     // If edit mode, fetch event data
@@ -51,7 +65,22 @@ const EventForm = () => {
         toast.error(eventError);
         navigate('/admin/events');
       } else {
-        const events = eventData.events || eventData || [];
+        // Admin API returns { success: true, data: [...] } not paginated
+        // adminService.getEvents() returns response.data which is { success: true, data: [...] }
+        let events = [];
+        
+        if (eventData?.data && Array.isArray(eventData.data)) {
+          events = eventData.data;
+        } else if (Array.isArray(eventData)) {
+          events = eventData;
+        } else {
+          console.error('EventForm - Could not extract events array. eventData:', eventData);
+          toast.error('Failed to load event data');
+          navigate('/admin/events');
+          setFetchLoading(false);
+          return;
+        }
+        
         const event = events.find(e => e.id === parseInt(id));
         if (event) {
           setFormData({
@@ -62,7 +91,7 @@ const EventForm = () => {
             start_time: event.start_time || '',
             end_time: event.end_time || '',
             ticket_price: event.ticket_price || '',
-            status: event.status || 'active'
+            status: event.status || 'upcoming'
           });
           if (event.event_image) {
             setImagePreview(event.event_image);
@@ -143,15 +172,16 @@ const EventForm = () => {
 
     // Create FormData for multipart upload
     const submitData = new FormData();
-    submitData.append('event_name', formData.event_name);
+    submitData.append('event_name', formData.event_name.trim());
     submitData.append('stadium_id', formData.stadium_id);
-    submitData.append('description', formData.description);
+    submitData.append('description', formData.description.trim());
     submitData.append('event_date', formData.event_date);
     submitData.append('start_time', formData.start_time);
     submitData.append('end_time', formData.end_time);
     submitData.append('ticket_price', formData.ticket_price);
     submitData.append('status', formData.status);
     
+    // Only append image if a new file was selected
     if (imageFile) {
       submitData.append('event_image', imageFile);
     }
@@ -161,13 +191,15 @@ const EventForm = () => {
       submitData.append('_method', 'PUT');
     }
 
-    const { error } = isEditMode
+    const { data, error } = isEditMode
       ? await updateEvent(id, submitData)
       : await createEvent(submitData);
 
     setLoading(false);
 
     if (error) {
+      // Show detailed error if validation failed
+      console.error('Event submission error:', error);
       toast.error(error);
     } else {
       toast.success(`Event ${isEditMode ? 'updated' : 'created'} successfully`);
@@ -244,7 +276,7 @@ const EventForm = () => {
                   className={`input-field ${errors.stadium_id ? 'border-red-500' : ''}`}
                 >
                   <option value="">Select a stadium</option>
-                  {stadiums.map((stadium) => (
+                  {Array.isArray(stadiums) && stadiums.map((stadium) => (
                     <option key={stadium.id} value={stadium.id}>
                       {stadium.stadium_name} - {stadium.location}
                     </option>
@@ -363,8 +395,9 @@ const EventForm = () => {
                     onChange={handleChange}
                     className="input-field"
                   >
-                    <option value="active">Active</option>
-                    <option value="inactive">Inactive</option>
+                    <option value="upcoming">Upcoming</option>
+                    <option value="ongoing">Ongoing</option>
+                    <option value="completed">Completed</option>
                     <option value="cancelled">Cancelled</option>
                   </select>
                 </div>
