@@ -67,6 +67,10 @@ class BookingController extends Controller
                 'booking_status' => 'pending',
             ]);
 
+            // Generate booking number
+            $bookingNumber = 'BK-' . date('Y') . '-' . str_pad($booking->id, 4, '0', STR_PAD_LEFT);
+            $booking->update(['booking_number' => $bookingNumber]);
+
             // Create booking details
             foreach ($seats as $seat) {
                 $price = $seat->seat_type === 'VIP' ? $event->ticket_price * 2 : $event->ticket_price;

@@ -6,9 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Payment;
 use App\Models\Ticket;
+use App\Mail\BookingConfirmation;
+use App\Services\TelegramService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Log;
 
 class PaymentController extends Controller
 {
@@ -51,13 +55,20 @@ class PaymentController extends Controller
             // Generate transaction code
             $transactionCode = 'TXN-' . strtoupper(uniqid());
 
+            // Calculate fees
+            $serviceFee = round($booking->total_amount * 0.05, 2);
+            $taxAmount = round($booking->total_amount * 0.03, 2);
+            $finalAmount = $booking->total_amount + $serviceFee + $taxAmount;
+
             // Create or update payment
             $payment = Payment::updateOrCreate(
                 ['booking_id' => $booking->id],
                 [
                     'payment_method' => $request->payment_method,
                     'transaction_code' => $transactionCode,
-                    'amount' => $booking->total_amount,
+                    'amount' => $finalAmount,
+                    'service_fee' => $serviceFee,
+                    'tax_amount' => $taxAmount,
                     'payment_status' => 'completed',
                     'payment_date' => now(),
                 ]
@@ -67,7 +78,7 @@ class PaymentController extends Controller
             $booking->update(['booking_status' => 'confirmed']);
 
             // Generate ticket
-            $ticketCode = 'TKT-' . str_pad(rand(0, 999999), 6, '0', STR_PAD_LEFT);
+            $ticketCode = 'STD-' . str_pad(rand(0, 999999), 6, '0', STR_PAD_LEFT);
             
             $seatInfo = $booking->bookingDetails->map(function ($detail) {
                 return $detail->seat->section . '-' . $detail->seat->seat_number;
@@ -93,7 +104,22 @@ class PaymentController extends Controller
 
             DB::commit();
 
-            $booking->load(['payment', 'ticket']);
+            $booking->load(['payment', 'ticket', 'event.stadium', 'user', 'tickets.seat']);
+
+            // Send email notification
+            try {
+                Mail::to($booking->user->email)->send(new BookingConfirmation($booking));
+            } catch (\Exception $e) {
+                Log::error('Email notification failed: ' . $e->getMessage());
+            }
+
+            // Send Telegram notification
+            try {
+                $telegramService = new TelegramService();
+                $telegramService->sendBookingConfirmation($booking);
+            } catch (\Exception $e) {
+                Log::error('Telegram notification failed: ' . $e->getMessage());
+            }
 
             return response()->json([
                 'success' => true,
