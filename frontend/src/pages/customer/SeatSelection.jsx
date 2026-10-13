@@ -2,167 +2,97 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import CustomerLayout from '../../layouts/CustomerLayout';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
-import Alert from '../../components/shared/Alert';
-import { useBooking } from '../../contexts/BookingContext';
+import StadiumSeatMap from '../../components/StadiumSeatMap';
+import toast from 'react-hot-toast';
 import { getEventById } from '../../services/eventService';
-import { getSeats } from '../../services/seatService';
-import { formatCurrency } from '../../utils/formatCurrency';
-import { IoCheckmarkCircle, IoCloseCircle } from 'react-icons/io5';
+import api from '../../api/axios';
 
-/**
- * SeatSelection page - Interactive seat map
- */
 const SeatSelection = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { selectedSeats, currentEvent, setEvent, addSeat, removeSeat, isSeatSelected, getSelectedSeatCount, totalAmount } = useBooking();
   
-  const [event, setEventData] = useState(null);
+  const [event, setEvent] = useState(null);
   const [seats, setSeats] = useState([]);
+  const [selectedSeats, setSelectedSeats] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [alert, setAlert] = useState(null);
-
-  const MAX_SEATS = 10;
+  const [viewMode, setViewMode] = useState('stadium'); // 'stadium' or 'list'
 
   useEffect(() => {
     fetchEventAndSeats();
   }, [id]);
 
   const fetchEventAndSeats = async () => {
-    setLoading(true);
-    setError(null);
-    
-    // Fetch event details
-    const { data: eventData, error: eventError } = await getEventById(id);
-    
-    if (eventError) {
-      setError(eventError);
-      setLoading(false);
-      return;
-    }
-    
-    const eventObj = eventData?.data || eventData;
-    setEventData(eventObj);
-    setEvent(eventObj);
-    
-    // Fetch seats
-    const stadiumId = eventObj?.stadium_id;
-    if (stadiumId) {
-      const { data: seatsData, error: seatsError } = await getSeats(stadiumId, id);
+    try {
+      const { data: eventData } = await getEventById(id);
+      setEvent(eventData.data);
       
-      if (seatsError) {
-        setError(seatsError);
-      } else {
-        setSeats(seatsData?.data || seatsData || []);
+      const response = await api.get(`/events/${id}/available-seats`);
+      const seatsData = response.data.data?.seats || response.data.data || [];
+      setSeats(Array.isArray(seatsData) ? seatsData : []);
+    } catch (error) {
+      console.error('Error loading seats:', error);
+      toast.error('Failed to load seats');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const toggleSeat = (seat) => {
+    if (!seat.is_available) return;
+    
+    const isSelected = selectedSeats.find(s => s.id === seat.id);
+    if (isSelected) {
+      setSelectedSeats(selectedSeats.filter(s => s.id !== seat.id));
+    } else {
+      if (selectedSeats.length >= 10) {
+        toast.error('Maximum 10 seats per booking');
+        return;
       }
-    }
-    
-    setLoading(false);
-  };
-
-  const handleSeatClick = (seat) => {
-    // Check if seat is available
-    if (seat.status !== 'available') {
-      return;
-    }
-
-    // Check if seat is already selected
-    if (isSeatSelected(seat.id)) {
-      removeSeat(seat.id);
-      return;
-    }
-
-    // Check max seats limit
-    if (getSelectedSeatCount() >= MAX_SEATS) {
-      setAlert({ 
-        type: 'warning', 
-        message: `You can select a maximum of ${MAX_SEATS} seats` 
-      });
-      return;
-    }
-
-    // Add seat with price
-    const seatWithPrice = {
-      ...seat,
-      price: seat.seat_type === 'VIP' 
-        ? parseFloat(event?.ticket_price || 0) * 1.5 
-        : parseFloat(event?.ticket_price || 0)
-    };
-    
-    addSeat(seatWithPrice);
-  };
-
-  const getSeatClass = (seat) => {
-    if (isSeatSelected(seat.id)) {
-      return 'seat-selected';
-    }
-    
-    switch (seat.status) {
-      case 'available':
-        return seat.seat_type === 'VIP' ? 'seat-vip-available' : 'seat-available';
-      case 'reserved':
-      case 'booked':
-        return 'seat-reserved';
-      default:
-        return 'seat-reserved';
+      setSelectedSeats([...selectedSeats, seat]);
     }
   };
 
-  const handleProceedToCheckout = () => {
-    if (getSelectedSeatCount() === 0) {
-      setAlert({ 
-        type: 'warning', 
-        message: 'Please select at least one seat' 
-      });
+  const calculateTotal = () => {
+    if (!event) return 0;
+    return selectedSeats.reduce((total, seat) => {
+      const price = seat.seat_type === 'VIP' 
+        ? event.ticket_price * 2 
+        : event.ticket_price;
+      return total + parseFloat(price);
+    }, 0);
+  };
+
+  const proceedToCheckout = () => {
+    if (selectedSeats.length === 0) {
+      toast.error('Please select at least one seat');
       return;
     }
     
-    navigate('/checkout');
-  };
-
-  // Group seats by section
-  const groupedSeats = seats.reduce((acc, seat) => {
-    const section = seat.section || 'General';
-    if (!acc[section]) {
-      acc[section] = [];
-    }
-    acc[section].push(seat);
-    return acc;
-  }, {});
-
-  // Sort seats within each section
-  Object.keys(groupedSeats).forEach(section => {
-    groupedSeats[section].sort((a, b) => {
-      const aMatch = a.seat_number.match(/(\d+)/);
-      const bMatch = b.seat_number.match(/(\d+)/);
-      const aNum = aMatch ? parseInt(aMatch[0]) : 0;
-      const bNum = bMatch ? parseInt(bMatch[0]) : 0;
-      return aNum - bNum;
+    navigate('/checkout', {
+      state: {
+        event,
+        selectedSeats,
+        totalAmount: calculateTotal()
+      }
     });
-  });
+  };
 
   if (loading) {
     return (
       <CustomerLayout>
-        <div className="flex justify-center items-center py-20">
+        <div className="flex justify-center items-center min-h-[60vh]">
           <LoadingSpinner size="lg" />
         </div>
       </CustomerLayout>
     );
   }
 
-  if (error || !event) {
+  if (!event) {
     return (
       <CustomerLayout>
-        <div className="text-center py-20">
-          <p className="text-red-600 dark:text-red-400 text-lg mb-4">
-            {error || 'Event not found'}
-          </p>
-          <button 
-            onClick={() => navigate('/events')}
-            className="btn-primary"
-          >
+        <div className="text-center py-12">
+          <p className="text-gray-600 mb-4">Event not found</p>
+          <button onClick={() => navigate('/events')} className="btn-primary">
             Back to Events
           </button>
         </div>
@@ -172,174 +102,189 @@ const SeatSelection = () => {
 
   return (
     <CustomerLayout>
-      {/* Page Header */}
-      <div className="mb-6">
-        <button 
-          onClick={() => navigate(`/events/${id}`)}
-          className="text-blue-600 hover:text-blue-700 mb-4"
-        >
-          ← Back to Event Details
-        </button>
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-          Select Your Seats
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          {event.event_name}
-        </p>
-      </div>
-
-      {/* Alert */}
-      {alert && (
-        <div className="mb-6">
-          <Alert type={alert.type} message={alert.message} onClose={() => setAlert(null)} />
+      <div className="max-w-6xl mx-auto space-y-6">
+        {/* Event Info */}
+        <div className="card">
+          <h1 className="text-2xl font-bold mb-2">{event.event_name}</h1>
+          <p className="text-gray-600 dark:text-gray-400">{event.stadium?.stadium_name}</p>
+          <p className="text-sm text-gray-500">
+            {new Date(event.event_date).toLocaleDateString()} at {event.start_time}
+          </p>
         </div>
-      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Seat Map */}
-        <div className="lg:col-span-2">
-          <div className="card">
-            {/* Legend */}
-            <div className="flex flex-wrap gap-4 mb-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 seat-available"></div>
-                <span className="text-sm text-gray-700 dark:text-gray-300">Available</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 seat-vip-available"></div>
-                <span className="text-sm text-gray-700 dark:text-gray-300">VIP Available</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 seat-selected"></div>
-                <span className="text-sm text-gray-700 dark:text-gray-300">Selected</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 seat-reserved"></div>
-                <span className="text-sm text-gray-700 dark:text-gray-300">Reserved</span>
-              </div>
+        {/* View Mode Toggle */}
+        <div className="card">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold">Select Your Seats</h2>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setViewMode('stadium')}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  viewMode === 'stadium'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+                }`}
+              >
+                🏟️ Stadium View
+              </button>
+              <button
+                onClick={() => setViewMode('list')}
+                className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                  viewMode === 'list'
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-300 dark:hover:bg-gray-600'
+                }`}
+              >
+                📋 List View
+              </button>
             </div>
-
-            {/* Stage/Screen */}
-            <div className="bg-gray-300 dark:bg-gray-600 text-center py-3 rounded-lg mb-8">
-              <span className="text-gray-700 dark:text-gray-200 font-semibold">STAGE / SCREEN</span>
-            </div>
-
-            {/* Seat Grid by Section */}
-            {Object.keys(groupedSeats).length === 0 ? (
-              <div className="text-center py-10">
-                <p className="text-gray-600 dark:text-gray-400">No seats available</p>
-              </div>
-            ) : (
-              <div className="space-y-8">
-                {Object.entries(groupedSeats).map(([section, sectionSeats]) => (
-                  <div key={section}>
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                      {section} Section
-                    </h3>
-                    <div className="grid grid-cols-8 sm:grid-cols-10 md:grid-cols-12 lg:grid-cols-15 gap-2">
-                      {sectionSeats.map(seat => (
-                        <button
-                          key={seat.id}
-                          onClick={() => handleSeatClick(seat)}
-                          className={`${getSeatClass(seat)} p-2 aspect-square flex items-center justify-center text-xs`}
-                          disabled={seat.status !== 'available' && !isSeatSelected(seat.id)}
-                          title={`Seat ${seat.seat_number} - ${seat.status}`}
-                        >
-                          {seat.seat_number}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
+        </div>
+
+        {/* Seat Map */}
+        <div className="card">
+          {seats.length === 0 ? (
+            <p className="text-center text-gray-500 py-8">No seats available</p>
+          ) : viewMode === 'stadium' ? (
+            <StadiumSeatMap
+              seats={seats}
+              event={event}
+              selectedSeats={selectedSeats}
+              onSeatToggle={toggleSeat}
+            />
+          ) : (
+            <div className="space-y-4">
+              <h3 className="font-semibold mb-3">Seat Legend</h3>
+              <div className="flex flex-wrap gap-6 mb-6">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 bg-green-500 rounded"></div>
+                  <span>Available</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 bg-blue-500 rounded"></div>
+                  <span>Selected</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 bg-gray-400 rounded"></div>
+                  <span>Booked</span>
+                </div>
+              </div>
+              
+              <div className="grid grid-cols-5 sm:grid-cols-10 gap-2">
+                {seats.map(seat => {
+                  const isSelected = selectedSeats.find(s => s.id === seat.id);
+                  const bgColor = !seat.is_available 
+                    ? 'bg-gray-400 cursor-not-allowed'
+                    : isSelected 
+                      ? 'bg-blue-500 hover:bg-blue-600' 
+                      : 'bg-green-500 hover:bg-green-600';
+                  
+                  return (
+                    <button
+                      key={seat.id}
+                      onClick={() => toggleSeat(seat)}
+                      disabled={!seat.is_available}
+                      className={`${bgColor} text-white p-3 rounded text-xs font-semibold transition-colors`}
+                      title={`${seat.section}-${seat.seat_number} (${seat.seat_type})`}
+                    >
+                      {seat.seat_number}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Selected Seats Summary */}
-        <div className="lg:col-span-1">
-          <div className="card sticky top-4">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
-              Selected Seats
-            </h2>
-
-            {/* Seat Count */}
-            <div className="mb-4 p-3 bg-blue-50 dark:bg-blue-900/30 rounded-lg">
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                {getSelectedSeatCount()} of {MAX_SEATS} seats selected
-              </p>
-              <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2 mt-2">
-                <div 
-                  className="bg-blue-600 h-2 rounded-full transition-all"
-                  style={{ width: `${(getSelectedSeatCount() / MAX_SEATS) * 100}%` }}
-                />
+        {selectedSeats.length > 0 && (
+          <div className="card bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 border-2 border-blue-500">
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h3 className="font-bold text-xl mb-1">Selected Seats</h3>
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  {selectedSeats.length} {selectedSeats.length === 1 ? 'seat' : 'seats'} selected (max 10)
+                </p>
               </div>
+              <button
+                onClick={() => setSelectedSeats([])}
+                className="text-sm text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-medium"
+              >
+                Clear All
+              </button>
             </div>
 
-            {/* Seat List */}
-            {getSelectedSeatCount() === 0 ? (
-              <div className="text-center py-8 text-gray-500 dark:text-gray-400">
-                <p>No seats selected</p>
-                <p className="text-sm mt-2">Click on available seats to select</p>
-              </div>
-            ) : (
-              <div className="space-y-2 mb-4 max-h-64 overflow-y-auto">
-                {selectedSeats.map(seat => (
-                  <div 
+            <div className="space-y-2 mb-4">
+              {selectedSeats.map(seat => {
+                const price = seat.seat_type === 'VIP' 
+                  ? parseFloat(event.ticket_price) * 2 
+                  : parseFloat(event.ticket_price);
+                
+                return (
+                  <div
                     key={seat.id}
-                    className="flex items-center justify-between p-2 bg-gray-50 dark:bg-gray-700 rounded"
+                    className="flex items-center justify-between p-3 bg-white dark:bg-gray-800 rounded-lg shadow-sm"
                   >
-                    <div>
-                      <p className="font-semibold text-gray-900 dark:text-white">
+                    <div className="flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold ${
+                        seat.seat_type === 'VIP' 
+                          ? 'bg-gradient-to-br from-yellow-500 to-orange-500' 
+                          : 'bg-green-500'
+                      }`}>
                         {seat.seat_number}
-                      </p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400">
-                        {seat.section} - {seat.seat_type}
-                      </p>
+                      </div>
+                      <div>
+                        <p className="font-semibold">{seat.section}-{seat.seat_number}</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">{seat.seat_type} Seat</p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-gray-900 dark:text-white">
-                        {formatCurrency(seat.price)}
-                      </span>
+                    <div className="text-right">
+                      <p className="font-bold text-green-600 dark:text-green-400">${price.toFixed(2)}</p>
                       <button
-                        onClick={() => removeSeat(seat.id)}
-                        className="text-red-600 hover:text-red-700"
-                        aria-label="Remove seat"
+                        onClick={() => toggleSeat(seat)}
+                        className="text-xs text-red-600 hover:text-red-700 dark:text-red-400"
                       >
-                        <IoCloseCircle size={20} />
+                        Remove
                       </button>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-
-            {/* Total Amount */}
-            <div className="border-t border-gray-200 dark:border-gray-700 pt-4 mb-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-gray-600 dark:text-gray-400">Subtotal:</span>
-                <span className="font-semibold text-gray-900 dark:text-white">
-                  {formatCurrency(totalAmount)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-lg">
-                <span className="font-bold text-gray-900 dark:text-white">Total:</span>
-                <span className="font-bold text-blue-600 text-xl">
-                  {formatCurrency(totalAmount)}
-                </span>
-              </div>
+                );
+              })}
             </div>
 
-            {/* Proceed Button */}
-            <button
-              onClick={handleProceedToCheckout}
-              disabled={getSelectedSeatCount() === 0}
-              className="btn-primary w-full text-lg py-3"
-            >
-              Proceed to Checkout
-            </button>
+            <div className="pt-4 border-t-2 border-blue-200 dark:border-blue-700 space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600 dark:text-gray-400">Subtotal ({selectedSeats.length} seats)</span>
+                <span className="font-semibold">${calculateTotal().toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600 dark:text-gray-400">Service Fee (5%)</span>
+                <span className="font-semibold">${(calculateTotal() * 0.05).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600 dark:text-gray-400">Tax (3%)</span>
+                <span className="font-semibold">${(calculateTotal() * 0.03).toFixed(2)}</span>
+              </div>
+              <div className="flex justify-between items-center pt-2 border-t border-blue-200 dark:border-blue-700">
+                <span className="text-lg font-bold">Total Amount</span>
+                <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+                  ${(calculateTotal() * 1.08).toFixed(2)}
+                </span>
+              </div>
+              <button
+                onClick={proceedToCheckout}
+                className="w-full mt-4 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold py-4 rounded-lg shadow-lg transform transition hover:scale-105"
+              >
+                Proceed to Checkout →
+              </button>
+            </div>
           </div>
-        </div>
+        )}
+
+        {/* Back Button */}
+        <button onClick={() => navigate(-1)} className="btn-secondary">
+          ← Back to Event
+        </button>
       </div>
     </CustomerLayout>
   );
