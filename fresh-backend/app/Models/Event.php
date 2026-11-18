@@ -12,6 +12,7 @@ class Event extends Model
     protected $fillable = [
         'stadium_id',
         'event_name',
+        'sport_type',
         'description',
         'event_date',
         'start_time',

@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import CustomerLayout from '../../layouts/CustomerLayout';
+import BackButton from '../../components/shared/BackButton';
 import { FiCheckCircle, FiEye, FiList, FiDownload } from 'react-icons/fi';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -51,6 +52,10 @@ const BookingSuccess = () => {
   return (
     <CustomerLayout>
       <div className="max-w-2xl mx-auto">
+        <div className="mb-4">
+          <BackButton to="/events" label="Back to Events" />
+        </div>
+
         {/* Printable Content */}
         <div ref={printRef} className="card text-center bg-white dark:bg-gray-800">
           <div className="flex justify-center mb-4">

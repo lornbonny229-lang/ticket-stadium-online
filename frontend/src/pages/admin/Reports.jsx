@@ -61,7 +61,7 @@ const Reports = () => {
 
     // Title
     doc.setFontSize(20);
-    doc.text('Stadium Ticket Booking Report', pageWidth / 2, 20, { align: 'center' });
+    doc.text('EasyTicket – Online Ticket Booking System', pageWidth / 2, 20, { align: 'center' });
 
     // Report Info
     doc.setFontSize(12);

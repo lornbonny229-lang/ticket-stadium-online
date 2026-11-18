@@ -31,11 +31,16 @@ const Header = () => {
       <nav className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <Link to="/" className="group flex items-center gap-3 text-xl font-extrabold tracking-tight text-gray-950 dark:text-white">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-900/15 transition-transform group-hover:-rotate-6">
-              <FiMapPin size={21} />
+          <Link to="/" className="group flex items-center gap-2 text-xl font-extrabold tracking-tight text-gray-950 dark:text-white">
+            {/* Logo mark */}
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl shadow-md transition-transform group-hover:-rotate-6"
+              style={{ background: 'linear-gradient(135deg,#0d7a55,#12b87e)' }}>
+              <span className="text-white font-black text-sm">ET</span>
             </span>
-            <span>Stadium<span className="text-emerald-600 dark:text-emerald-400">Tickets</span></span>
+            {/* Brand name */}
+            <span>
+              Easy<span style={{ color: '#0d7a55' }} className="dark:text-emerald-400">Ticket</span>
+            </span>
           </Link>
 
           {/* Desktop Navigation */}

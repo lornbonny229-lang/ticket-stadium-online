@@ -28,9 +28,9 @@ const Settings = () => {
 
   // General Settings
   const [generalSettings, setGeneralSettings] = useState({
-    siteName: 'StadiumTickets',
-    siteDescription: 'Professional stadium ticket booking system',
-    contactEmail: 'support@stadiumtickets.com',
+    siteName: 'EasyTicket',
+    siteDescription: 'EasyTicket – Online Ticket Booking System',
+    contactEmail: 'support@easyticket.kh',
     contactPhone: '+855-12-345-678',
     address: 'Phnom Penh, Cambodia',
     timezone: 'Asia/Phnom_Penh',
@@ -70,8 +70,8 @@ const Settings = () => {
     smtpPort: 587,
     smtpUsername: '',
     smtpPassword: '',
-    fromEmail: 'noreply@stadiumtickets.com',
-    fromName: 'StadiumTickets',
+    fromEmail: 'noreply@easyticket.kh',
+    fromName: 'EasyTicket',
     bookingConfirmation: true,
     paymentConfirmation: true,
     reminderEmails: true,
@@ -136,9 +136,9 @@ const Settings = () => {
     if (confirm('Are you sure you want to reset all settings to default?')) {
       // Reset to defaults
       setGeneralSettings({
-        siteName: 'StadiumTickets',
-        siteDescription: 'Professional stadium ticket booking system',
-        contactEmail: 'support@stadiumtickets.com',
+        siteName: 'EasyTicket',
+        siteDescription: 'EasyTicket – Online Ticket Booking System',
+        contactEmail: 'support@easyticket.kh',
         contactPhone: '+855-12-345-678',
         address: 'Phnom Penh, Cambodia',
         timezone: 'Asia/Phnom_Penh',

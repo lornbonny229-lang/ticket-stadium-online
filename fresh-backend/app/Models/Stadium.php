@@ -14,6 +14,9 @@ class Stadium extends Model
         'location',
         'capacity',
         'description',
+        'image',
+        'sport_type',
+        'facilities',
     ];
 
     protected $casts = [

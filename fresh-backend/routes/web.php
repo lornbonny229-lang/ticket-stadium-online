@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return response()->json([
-        'message' => 'Stadium Ticket Booking API',
+        'message' => 'EasyTicket – Online Ticket Booking System',
         'version' => '1.0.0',
         'status' => 'running'
     ]);

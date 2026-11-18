@@ -57,7 +57,7 @@ const QRCodeDisplay = ({ ticketCode, ticketData = {} }) => {
           {/* Ticket Header */}
           <div className="text-center w-full border-b border-gray-200 dark:border-gray-700 pb-4">
             <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-1">
-              Stadium Ticket
+              EasyTicket – Online Ticket Booking System
             </h3>
             <p className="text-sm text-gray-600 dark:text-gray-400">
               {ticketData.eventName || 'Event Ticket'}

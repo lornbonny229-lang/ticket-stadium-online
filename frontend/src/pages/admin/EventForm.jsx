@@ -14,6 +14,7 @@ const EventForm = () => {
 
   const [formData, setFormData] = useState({
     event_name: '',
+    sport_type: 'football',
     stadium_id: '',
     description: '',
     event_date: '',
@@ -85,6 +86,7 @@ const EventForm = () => {
         if (event) {
           setFormData({
             event_name: event.event_name || '',
+            sport_type: event.sport_type || 'football',
             stadium_id: event.stadium_id || '',
             description: event.description || '',
             event_date: event.event_date || '',
@@ -173,6 +175,7 @@ const EventForm = () => {
     // Create FormData for multipart upload
     const submitData = new FormData();
     submitData.append('event_name', formData.event_name.trim());
+    submitData.append('sport_type', formData.sport_type);
     submitData.append('stadium_id', formData.stadium_id);
     submitData.append('description', formData.description.trim());
     submitData.append('event_date', formData.event_date);
@@ -261,6 +264,26 @@ const EventForm = () => {
                 {errors.event_name && (
                   <p className="mt-1 text-sm text-red-500">{errors.event_name}</p>
                 )}
+              </div>
+
+              {/* Sport */}
+              <div>
+                <label htmlFor="sport_type" className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                  Sport
+                </label>
+                <select
+                  id="sport_type"
+                  name="sport_type"
+                  value={formData.sport_type}
+                  onChange={handleChange}
+                  className="input-field"
+                >
+                  <option value="football">Football</option>
+                  <option value="volleyball">Volleyball</option>
+                </select>
+                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                  Volleyball events use the indoor court seating map.
+                </p>
               </div>
 
               {/* Stadium */}

@@ -202,11 +202,11 @@
             
             <p>If you have any questions, please contact our support team.</p>
             
-            <p>Thank you for choosing StadiumTickets!</p>
+            <p>Thank you for choosing EasyTicket!</p>
         </div>
         
         <div class="footer">
-            <p>© {{ date('Y') }} StadiumTickets. All rights reserved.</p>
+            <p>© {{ date('Y') }} EasyTicket – Online Ticket Booking System. All rights reserved.</p>
             <p>This is an automated email, please do not reply.</p>
         </div>
     </div>

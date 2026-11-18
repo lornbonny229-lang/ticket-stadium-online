@@ -1,377 +1,614 @@
 import React, { useState, useEffect } from 'react';
-import { FiUsers, FiCalendar, FiShoppingCart, FiDollarSign, FiMapPin, FiTrendingUp, FiCreditCard, FiActivity } from 'react-icons/fi';
-import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart } from 'recharts';
+import {
+  AreaChart, Area, BarChart, Bar, RadialBarChart, RadialBar,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell
+} from 'recharts';
 import AdminLayout from '../../layouts/AdminLayout';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
-import Alert from '../../components/shared/Alert';
-import StatusBadge from '../../components/shared/StatusBadge';
 import { getDashboardStats } from '../../services/adminService';
+import { useNavigate } from 'react-router-dom';
 
+/* ─────────────────────────────────────────────────────────────────
+   SVG: Stadium aerial top-down view decoration
+───────────────────────────────────────────────────────────────── */
+const StadiumSVG = () => (
+  <svg viewBox="0 0 400 200" className="w-full h-full opacity-100" fill="none">
+    {/* Outer stadium shell */}
+    <ellipse cx="200" cy="100" rx="195" ry="95" fill="#1e3a2f" stroke="#4ade80" strokeWidth="3"/>
+    {/* Inner seating tier */}
+    <ellipse cx="200" cy="100" rx="165" ry="78" fill="#166534" stroke="#86efac" strokeWidth="1.5"/>
+    {/* Pitch */}
+    <ellipse cx="200" cy="100" rx="130" ry="60" fill="#15803d"/>
+    {/* Pitch markings */}
+    <ellipse cx="200" cy="100" rx="130" ry="60" fill="none" stroke="#4ade80" strokeWidth="1.5"/>
+    {/* Center circle */}
+    <circle cx="200" cy="100" r="22" fill="none" stroke="#4ade80" strokeWidth="1.5"/>
+    {/* Center spot */}
+    <circle cx="200" cy="100" r="2.5" fill="#4ade80"/>
+    {/* Halfway line */}
+    <line x1="200" y1="40" x2="200" y2="160" stroke="#4ade80" strokeWidth="1.5"/>
+    {/* Left penalty box */}
+    <rect x="70" y="75" width="40" height="50" fill="none" stroke="#4ade80" strokeWidth="1.5"/>
+    {/* Left goal */}
+    <rect x="70" y="88" width="12" height="24" fill="none" stroke="#86efac" strokeWidth="1.5"/>
+    {/* Left penalty arc */}
+    <path d="M110 88 Q130 100 110 112" fill="none" stroke="#4ade80" strokeWidth="1.5"/>
+    {/* Right penalty box */}
+    <rect x="290" y="75" width="40" height="50" fill="none" stroke="#4ade80" strokeWidth="1.5"/>
+    {/* Right goal */}
+    <rect x="318" y="88" width="12" height="24" fill="none" stroke="#86efac" strokeWidth="1.5"/>
+    {/* Right penalty arc */}
+    <path d="M290 88 Q270 100 290 112" fill="none" stroke="#4ade80" strokeWidth="1.5"/>
+    {/* Corner arcs */}
+    <path d="M70 40 Q78 40 78 48" fill="none" stroke="#4ade80" strokeWidth="1"/>
+    <path d="M330 40 Q322 40 322 48" fill="none" stroke="#4ade80" strokeWidth="1"/>
+    <path d="M70 160 Q78 160 78 152" fill="none" stroke="#4ade80" strokeWidth="1"/>
+    <path d="M330 160 Q322 160 322 152" fill="none" stroke="#4ade80" strokeWidth="1"/>
+    {/* Floodlight towers */}
+    <circle cx="40"  cy="30"  r="6" fill="#fbbf24" opacity="0.9"/>
+    <circle cx="360" cy="30"  r="6" fill="#fbbf24" opacity="0.9"/>
+    <circle cx="40"  cy="170" r="6" fill="#fbbf24" opacity="0.9"/>
+    <circle cx="360" cy="170" r="6" fill="#fbbf24" opacity="0.9"/>
+    {/* Light beams */}
+    <line x1="40"  y1="30"  x2="130" y2="90"  stroke="#fbbf24" strokeWidth="0.8" opacity="0.3"/>
+    <line x1="360" y1="30"  x2="270" y2="90"  stroke="#fbbf24" strokeWidth="0.8" opacity="0.3"/>
+    <line x1="40"  y1="170" x2="130" y2="110" stroke="#fbbf24" strokeWidth="0.8" opacity="0.3"/>
+    <line x1="360" y1="170" x2="270" y2="110" stroke="#fbbf24" strokeWidth="0.8" opacity="0.3"/>
+  </svg>
+);
+
+/* ─────────────────────────────────────────────────────────────────
+   Seat tier occupancy — stadium cross-section style
+───────────────────────────────────────────────────────────────── */
+const SeatTierBar = ({ label, pct, color, total }) => (
+  <div className="mb-4">
+    <div className="flex justify-between items-center mb-1.5">
+      <span className="text-xs font-semibold text-gray-300">{label}</span>
+      <div className="flex items-center gap-3">
+        <span className="text-xs text-gray-400">{total} seats</span>
+        <span className="text-xs font-bold px-2 py-0.5 rounded-full" style={{ background: color + '33', color }}>
+          {pct}% full
+        </span>
+      </div>
+    </div>
+    <div className="h-3 bg-white/10 rounded-full overflow-hidden">
+      <div
+        className="h-full rounded-full transition-all duration-1000 relative overflow-hidden"
+        style={{ width: `${pct}%`, background: `linear-gradient(90deg, ${color}99, ${color})` }}
+      >
+        <div className="absolute inset-0 bg-white/20 animate-pulse rounded-full" style={{ animationDuration: '2s' }}/>
+      </div>
+    </div>
+  </div>
+);
+
+/* ─────────────────────────────────────────────────────────────────
+   Status pill
+───────────────────────────────────────────────────────────────── */
+const StatusPill = ({ status }) => {
+  const map = {
+    confirmed: { bg: '#052e1633', color: '#4ade80', label: 'Confirmed' },
+    pending:   { bg: '#451a0333', color: '#fbbf24', label: 'Pending'   },
+    cancelled: { bg: '#450a0a33', color: '#f87171', label: 'Cancelled' },
+  };
+  const s = map[status] || map.pending;
+  return (
+    <span className="px-2.5 py-1 rounded-full text-xs font-bold capitalize"
+      style={{ background: s.bg, color: s.color, border: `1px solid ${s.color}44` }}>
+      {s.label}
+    </span>
+  );
+};
+
+/* ─────────────────────────────────────────────────────────────────
+   Custom chart tooltip
+───────────────────────────────────────────────────────────────── */
+const ChartTip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="bg-[#0a1628] border border-[#4ade80]/30 rounded-xl px-4 py-3 shadow-2xl text-sm">
+      <p className="text-[#4ade80] font-bold mb-2">{label}</p>
+      {payload.map((p, i) => (
+        <p key={i} className="font-semibold" style={{ color: p.color }}>
+          {p.name}: {p.name.toLowerCase().includes('rev') ? `$${Number(p.value).toLocaleString()}` : p.value}
+        </p>
+      ))}
+    </div>
+  );
+};
+
+/* ─────────────────────────────────────────────────────────────────
+   Main Dashboard
+───────────────────────────────────────────────────────────────── */
 const AdminDashboard = () => {
-  const [stats, setStats] = useState(null);
+  const [stats, setStats]     = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError]     = useState(null);
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchDashboardStats();
-  }, []);
+  useEffect(() => { fetchStats(); }, []);
 
-  const fetchDashboardStats = async () => {
+  const fetchStats = async () => {
     setLoading(true);
     setError(null);
     try {
       const { data, error: err } = await getDashboardStats();
-      console.log('Raw API response:', data); // Debug
-      
-      if (err) {
-        setError(err);
-        console.error('Dashboard error:', err);
-      } else {
-        // Extract the actual data from the nested structure
-        const actualData = data?.data || data;
-        console.log('Extracted stats:', actualData); // Debug
-        console.log('Total bookings:', actualData?.total_bookings); // Debug
-        setStats(actualData);
-      }
-    } catch (err) {
-      console.error('Exception:', err);
-      setError('Failed to load dashboard data');
-    } finally {
-      setLoading(false);
-    }
+      if (err) setError(err);
+      else setStats(data?.data || data);
+    } catch { setError('Failed to load stats'); }
+    finally { setLoading(false); }
   };
 
-  // Sample data for charts (replace with real data from stats)
-  const monthlyRevenueData = stats?.monthly_revenue?.map(item => ({
-    month: new Date(item.year, item.month - 1).toLocaleDateString('en-US', { month: 'short' }),
-    revenue: parseFloat(item.total || 0),
-    bookings: 0
-  })) || [
-    { month: 'Jan', revenue: 0, bookings: 0 },
-    { month: 'Feb', revenue: 0, bookings: 0 },
-    { month: 'Mar', revenue: 0, bookings: 0 },
-    { month: 'Apr', revenue: 0, bookings: 0 },
-    { month: 'May', revenue: 0, bookings: 0 },
-    { month: 'Jun', revenue: 0, bookings: 0 }
-  ];
+  /* ── chart data ── */
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-  // Add booking counts to revenue data
-  if (stats?.monthly_bookings) {
-    stats.monthly_bookings.forEach(item => {
-      const monthName = new Date(item.year, item.month - 1).toLocaleDateString('en-US', { month: 'short' });
-      const dataPoint = monthlyRevenueData.find(d => d.month === monthName);
-      if (dataPoint) {
-        dataPoint.bookings = item.count || 0;
-      }
+  const revenueData = (() => {
+    const base = MONTHS.slice(0, 6).map(m => ({ month: m, revenue: 0, bookings: 0 }));
+    stats?.monthly_revenue?.forEach(item => {
+      const i = base.findIndex(b => b.month === MONTHS[item.month - 1]);
+      if (i >= 0) base[i].revenue = parseFloat(item.total || 0);
     });
-  }
+    stats?.monthly_bookings?.forEach(item => {
+      const i = base.findIndex(b => b.month === MONTHS[item.month - 1]);
+      if (i >= 0) base[i].bookings = item.count || 0;
+    });
+    return base;
+  })();
 
-  const eventDistributionData = [
-    { name: 'Concerts', value: 35, color: '#3B82F6' },
-    { name: 'Sports', value: 45, color: '#10B981' },
-    { name: 'Shows', value: 15, color: '#F59E0B' },
-    { name: 'Others', value: 5, color: '#EF4444' }
+  const eventTypeData = [
+    { name: 'Football',   value: 45, fill: '#4ade80' },
+    { name: 'Concerts',   value: 25, fill: '#60a5fa' },
+    { name: 'Athletics',  value: 15, fill: '#fbbf24' },
+    { name: 'Basketball', value: 10, fill: '#a78bfa' },
+    { name: 'Others',     value: 5,  fill: '#f87171' },
   ];
 
-  const topEventsData = [
-    { event: 'Concert Night', tickets: 450, revenue: 45000 },
-    { event: 'Football Match', tickets: 380, revenue: 38000 },
-    { event: 'Basketball Game', tickets: 320, revenue: 32000 },
-    { event: 'Music Festival', tickets: 280, revenue: 28000 }
+  const ticketData = [
+    { event: 'AFF Final',    vip: 120, regular: 580 },
+    { event: 'SEA Games',    vip: 200, regular: 800 },
+    { event: 'K-Pop Fest',   vip: 300, regular: 700 },
+    { event: 'Athletics',    vip: 60,  regular: 340 },
+    { event: 'Boxing Night', vip: 90,  regular: 410 },
   ];
 
-  const recentBookings = stats?.recent_bookings?.map(booking => ({
-    id: booking.booking_number || `#BK${String(booking.id).padStart(3, '0')}`,
-    customer: booking.user_name || 'N/A',
-    event: booking.event_name || 'N/A',
-    seats: 'Multiple', // You can add seat details later
-    amount: parseFloat(booking.total_amount || 0),
-    status: booking.booking_status || 'pending',
-    date: new Date(booking.booking_date || booking.created_at).toLocaleDateString('en-US')
-  })) || [];
+  const radialData = [
+    { name: 'Tickets Sold', value: stats?.tickets_sold   || 0,  fill: '#4ade80' },
+    { name: 'Bookings',     value: stats?.total_bookings || 0,  fill: '#60a5fa' },
+    { name: 'Users',        value: stats?.total_users    || 0,  fill: '#fbbf24' },
+  ];
 
-  const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444'];
+  const recentBookings = (stats?.recent_bookings || []).map(b => ({
+    id:       b.booking_number || `#BK${String(b.id).padStart(4,'0')}`,
+    customer: b.user_name  || 'N/A',
+    event:    b.event_name || 'N/A',
+    amount:   parseFloat(b.total_amount || 0),
+    status:   b.booking_status || 'pending',
+    method:   b.payment_method || '—',
+    date:     b.booking_date
+      ? new Date(b.booking_date).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' })
+      : '—',
+  }));
 
+  const upcomingEvents = stats?.upcoming_events || [];
+
+  /* ── stat cards ── */
   const statCards = [
+    { label: 'Total Fans',     value: (stats?.total_users    || 0).toLocaleString(), icon: '👥', color: '#4ade80', sub: 'Registered' },
+    { label: 'Live Events',    value: (stats?.total_events   || 0).toLocaleString(), icon: '🏟️', color: '#60a5fa', sub: 'Scheduled'  },
+    { label: 'Stadiums',       value: (stats?.total_stadiums || 0).toLocaleString(), icon: '🗼', color: '#fbbf24', sub: 'Active venues' },
+    { label: 'Total Bookings', value: (stats?.total_bookings || 0).toLocaleString(), icon: '🎫', color: '#a78bfa', sub: 'All time'   },
+    { label: 'Tickets Sold',   value: (stats?.tickets_sold   || 0).toLocaleString(), icon: '✅', color: '#34d399', sub: 'Confirmed'  },
     {
-      title: 'Total Users',
-      value: stats?.total_users || 0,
-      change: '+12.5%',
-      icon: FiUsers,
-      gradient: 'from-blue-500 to-blue-600',
-      iconBg: 'bg-blue-500',
-      textColor: 'text-blue-600',
-      bgLight: 'bg-blue-50 dark:bg-blue-900/10'
-    },
-    {
-      title: 'Total Events',
-      value: stats?.total_events || 0,
-      change: '+8.3%',
-      icon: FiCalendar,
-      gradient: 'from-green-500 to-green-600',
-      iconBg: 'bg-green-500',
-      textColor: 'text-green-600',
-      bgLight: 'bg-green-50 dark:bg-green-900/10'
-    },
-    {
-      title: 'Total Stadiums',
-      value: stats?.total_stadiums || 0,
-      change: '+2.1%',
-      icon: FiMapPin,
-      gradient: 'from-purple-500 to-purple-600',
-      iconBg: 'bg-purple-500',
-      textColor: 'text-purple-600',
-      bgLight: 'bg-purple-50 dark:bg-purple-900/10'
-    },
-    {
-      title: 'Total Bookings',
-      value: stats?.total_bookings || 0,
-      change: '+23.7%',
-      icon: FiShoppingCart,
-      gradient: 'from-yellow-500 to-yellow-600',
-      iconBg: 'bg-yellow-500',
-      textColor: 'text-yellow-600',
-      bgLight: 'bg-yellow-50 dark:bg-yellow-900/10'
-    },
-    {
-      title: 'Tickets Sold',
-      value: stats?.tickets_sold || stats?.total_bookings || 0,
-      change: '+18.4%',
-      icon: FiCreditCard,
-      gradient: 'from-pink-500 to-pink-600',
-      iconBg: 'bg-pink-500',
-      textColor: 'text-pink-600',
-      bgLight: 'bg-pink-50 dark:bg-pink-900/10'
-    },
-    {
-      title: 'Total Revenue',
+      label: 'Revenue',
       value: `$${parseFloat(stats?.total_revenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      change: '+15.8%',
-      icon: FiDollarSign,
-      gradient: 'from-indigo-500 to-indigo-600',
-      iconBg: 'bg-indigo-500',
-      textColor: 'text-indigo-600',
-      bgLight: 'bg-indigo-50 dark:bg-indigo-900/10'
-    }
+      icon: '💰', color: '#fb923c', sub: 'Completed'
+    },
   ];
 
+  /* ── loading ── */
   if (loading) {
     return (
       <AdminLayout>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <LoadingSpinner size="lg" />
+        <div className="flex flex-col items-center justify-center min-h-[70vh] gap-5"
+          style={{ background: 'radial-gradient(ellipse at center, #0a2a1a 0%, #020c08 100%)' }}>
+          <div className="relative w-24 h-24">
+            <div className="absolute inset-0 rounded-full border-4 border-green-500/30 animate-ping" />
+            <div className="absolute inset-2 rounded-full border-4 border-green-400/50 animate-pulse" />
+            <div className="absolute inset-4 rounded-full bg-green-500/20 flex items-center justify-center text-3xl">🏟️</div>
+          </div>
+          <p className="text-green-400 font-bold text-lg tracking-widest uppercase">Loading Stadium…</p>
         </div>
       </AdminLayout>
     );
   }
 
+  /* ── colours & fonts shared ── */
+  const dark  = '#020c08';
+  const card  = '#071a0f';
+  const cardBorder = '#1a4a2a';
+
   return (
     <AdminLayout>
-      <div className="space-y-6">
-        {/* Header with Welcome Message */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100 flex items-center gap-3">
-              <span className="inline-flex p-2 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600">
-                <FiActivity className="text-white" size={28} />
-              </span>
-              Dashboard Overview
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-2">Welcome back! Here's what's happening today.</p>
+      <div className="space-y-6 pb-10" style={{ background: '#020d07', minHeight: '100vh', margin: '-1.5rem', padding: '1.5rem' }}>
+
+        {/* ══════════════════════════════════════════════════════════════
+            HERO BANNER — Stadium aerial view
+        ══════════════════════════════════════════════════════════════ */}
+        <div className="relative overflow-hidden rounded-3xl shadow-2xl"
+          style={{ background: 'linear-gradient(135deg, #0a2a1a 0%, #052e16 40%, #0a1628 100%)', minHeight: 220 }}>
+
+          {/* Stadium SVG background */}
+          <div className="absolute right-0 top-0 bottom-0 w-2/5 opacity-25 pointer-events-none">
+            <StadiumSVG />
           </div>
-          <button
-            onClick={fetchDashboardStats}
-            className="btn-primary flex items-center gap-2"
-          >
-            <FiActivity size={18} />
-            Refresh Data
-          </button>
+
+          {/* Gold arc top border */}
+          <div className="absolute top-0 left-0 right-0 h-1 rounded-t-3xl"
+            style={{ background: 'linear-gradient(90deg, #fbbf24, #f59e0b, #fbbf24)' }} />
+
+          <div className="relative z-10 p-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
+            <div>
+              {/* Stadium name badge */}
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-4 text-xs font-bold tracking-widest uppercase"
+                style={{ background: '#fbbf2422', color: '#fbbf24', border: '1px solid #fbbf2444' }}>
+                <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                Live · Stadium Control Center
+              </div>
+
+              <h1 className="text-3xl md:text-4xl font-black text-white mb-2 tracking-tight">
+                🏟️ Stadium <span style={{ color: '#4ade80' }}>Dashboard</span>
+              </h1>
+              <p className="text-gray-400 text-sm max-w-md">
+                Full venue management — tickets, bookings, events &amp; revenue — all in one place.
+              </p>
+
+              {/* Live stats strip */}
+              <div className="flex flex-wrap gap-4 mt-5">
+                {[
+                  { label: 'Online Users',   val: '12', icon: '🟢' },
+                  { label: 'Today Bookings', val: recentBookings.length, icon: '🎫' },
+                  { label: 'Upcoming',       val: upcomingEvents.length, icon: '📅' },
+                ].map((s, i) => (
+                  <div key={i} className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold"
+                    style={{ background: '#ffffff0d', border: '1px solid #ffffff1a', color: '#d1fae5' }}>
+                    <span>{s.icon}</span>
+                    <span className="text-white font-bold">{s.val}</span>
+                    <span className="text-gray-400">{s.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Action buttons */}
+            <div className="flex flex-col gap-3 min-w-max">
+              <button onClick={fetchStats}
+                className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all hover:scale-105 active:scale-95"
+                style={{ background: '#4ade8022', color: '#4ade80', border: '1px solid #4ade8044' }}>
+                🔄 Refresh Data
+              </button>
+              <button onClick={() => navigate('/admin/events/create')}
+                className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all hover:scale-105 active:scale-95"
+                style={{ background: 'linear-gradient(135deg, #fbbf24, #f59e0b)', color: '#1a0500' }}>
+                ➕ New Event
+              </button>
+            </div>
+          </div>
         </div>
 
         {error && (
-          <Alert type="error" message={error} onClose={() => setError(null)} />
+          <div className="rounded-2xl px-5 py-4 text-sm font-semibold flex items-center gap-3"
+            style={{ background: '#450a0a33', color: '#f87171', border: '1px solid #f8717133' }}>
+            ⚠️ {error}
+          </div>
         )}
 
-        {/* Stat Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {statCards.map((card, index) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={index}
-                className="group relative overflow-hidden bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 hover:shadow-2xl transition-all duration-300 hover:-translate-y-1"
-              >
-                {/* Background Gradient */}
-                <div className={`absolute inset-0 bg-gradient-to-br ${card.gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-300`}></div>
-                
-                <div className="relative">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className={`p-3 rounded-xl ${card.iconBg} bg-opacity-10`}>
-                      <Icon className={card.textColor} size={24} />
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-sm font-semibold text-green-600 dark:text-green-400">
-                      <FiTrendingUp size={16} />
-                      {card.change}
-                    </span>
-                  </div>
-                  
-                  <div>
-                    <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mb-1">
-                      {card.title}
-                    </p>
-                    <p className="text-3xl font-bold text-gray-900 dark:text-white">
-                      {card.value}
-                    </p>
-                  </div>
-                </div>
+        {/* ══════════════════════════════════════════════════════════════
+            STAT CARDS
+        ══════════════════════════════════════════════════════════════ */}
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+          {statCards.map((c, i) => (
+            <div key={i}
+              className="relative overflow-hidden rounded-2xl p-5 flex flex-col gap-1 hover:-translate-y-1 transition-all duration-300 cursor-default group"
+              style={{ background: card, border: `1px solid ${c.color}33` }}>
+
+              {/* Glow orb */}
+              <div className="absolute -top-6 -right-6 w-20 h-20 rounded-full opacity-20 group-hover:opacity-40 transition-opacity blur-xl"
+                style={{ background: c.color }} />
+
+              {/* Icon ring */}
+              <div className="w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-2"
+                style={{ background: c.color + '22', border: `1px solid ${c.color}44` }}>
+                {c.icon}
               </div>
-            );
-          })}
+
+              <p className="text-2xl font-black text-white leading-none">{c.value}</p>
+              <p className="text-xs font-bold" style={{ color: c.color }}>{c.label}</p>
+              <p className="text-xs text-gray-500">{c.sub}</p>
+
+              {/* Bottom accent line */}
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 rounded-b-2xl opacity-60"
+                style={{ background: c.color }} />
+            </div>
+          ))}
         </div>
 
-        {/* Charts Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Monthly Revenue Chart */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-              <FiDollarSign className="text-green-600" />
-              Monthly Revenue & Bookings
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <AreaChart data={monthlyRevenueData}>
+        {/* ══════════════════════════════════════════════════════════════
+            MAIN CHARTS ROW
+        ══════════════════════════════════════════════════════════════ */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+          {/* Revenue & Bookings — 2/3 */}
+          <div className="lg:col-span-2 rounded-2xl p-6" style={{ background: card, border: `1px solid ${cardBorder}` }}>
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h3 className="text-base font-bold text-white">Revenue &amp; Bookings</h3>
+                <p className="text-xs text-gray-500 mt-0.5">Last 6 months performance</p>
+              </div>
+              <div className="flex gap-3 text-xs">
+                <span className="flex items-center gap-1.5 text-green-400"><span className="w-3 h-3 rounded-full bg-green-400"/><span>Revenue</span></span>
+                <span className="flex items-center gap-1.5 text-blue-400"><span className="w-3 h-3 rounded-full bg-blue-400"/><span>Bookings</span></span>
+              </div>
+            </div>
+            <ResponsiveContainer width="100%" height={250}>
+              <AreaChart data={revenueData} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
                 <defs>
-                  <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.8}/>
-                    <stop offset="95%" stopColor="#3B82F6" stopOpacity={0}/>
+                  <linearGradient id="gR" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%"   stopColor="#4ade80" stopOpacity={0.4}/>
+                    <stop offset="100%" stopColor="#4ade80" stopOpacity={0}/>
+                  </linearGradient>
+                  <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%"   stopColor="#60a5fa" stopOpacity={0.4}/>
+                    <stop offset="100%" stopColor="#60a5fa" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.1} />
-                <XAxis dataKey="month" stroke="#9CA3AF" />
-                <YAxis stroke="#9CA3AF" />
-                <Tooltip 
-                  contentStyle={{ 
-                    backgroundColor: '#1F2937', 
-                    border: 'none', 
-                    borderRadius: '8px',
-                    color: '#fff'
-                  }} 
-                />
-                <Area type="monotone" dataKey="revenue" stroke="#3B82F6" fillOpacity={1} fill="url(#colorRevenue)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#1a4a2a" opacity={0.5}/>
+                <XAxis dataKey="month" stroke="#374151" tick={{ fill: '#6b7280', fontSize: 12 }}/>
+                <YAxis stroke="#374151" tick={{ fill: '#6b7280', fontSize: 11 }}/>
+                <Tooltip content={<ChartTip />}/>
+                <Area type="monotone" dataKey="revenue"  name="Revenue"  stroke="#4ade80" fill="url(#gR)" strokeWidth={2.5}/>
+                <Area type="monotone" dataKey="bookings" name="Bookings" stroke="#60a5fa" fill="url(#gB)" strokeWidth={2.5}/>
               </AreaChart>
             </ResponsiveContainer>
           </div>
 
-          {/* Event Distribution Pie Chart */}
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-              <FiCalendar className="text-purple-600" />
-              Event Distribution
-            </h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={eventDistributionData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                  outerRadius={100}
-                  fill="#8884d8"
-                  dataKey="value"
-                >
-                  {eventDistributionData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
+          {/* Stadium Occupancy — 1/3 */}
+          <div className="rounded-2xl p-6" style={{ background: card, border: `1px solid ${cardBorder}` }}>
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h3 className="text-base font-bold text-white">Seat Occupancy</h3>
+                <p className="text-xs text-gray-500 mt-0.5">By stadium</p>
+              </div>
+              <span className="text-2xl">🏟️</span>
+            </div>
+            <SeatTierBar label="Olympic National"        pct={82} total="50,000" color="#4ade80"/>
+            <SeatTierBar label="Independence Stadium"    pct={67} total="35,000" color="#60a5fa"/>
+            <SeatTierBar label="Phnom Penh Sports Cmplx" pct={45} total="20,000" color="#fbbf24"/>
+
+            {/* Mini stadium cross-section decoration */}
+            <div className="mt-5 pt-4 border-t" style={{ borderColor: cardBorder }}>
+              <p className="text-xs text-gray-500 mb-3 font-semibold uppercase tracking-wider">Section Legend</p>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                {[
+                  { label: 'VIP',     color: '#fbbf24', seats: 'A–B' },
+                  { label: 'Regular', color: '#4ade80', seats: 'C–E' },
+                  { label: 'General', color: '#60a5fa', seats: 'F–H' },
+                ].map((s, i) => (
+                  <div key={i} className="rounded-xl py-2 px-1"
+                    style={{ background: s.color + '15', border: `1px solid ${s.color}33` }}>
+                    <p className="text-xs font-bold" style={{ color: s.color }}>{s.label}</p>
+                    <p className="text-xs text-gray-500">Sec {s.seats}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ══════════════════════════════════════════════════════════════
+            SECOND CHARTS ROW
+        ══════════════════════════════════════════════════════════════ */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          {/* Ticket Sales Bar Chart */}
+          <div className="rounded-2xl p-6" style={{ background: card, border: `1px solid ${cardBorder}` }}>
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h3 className="text-base font-bold text-white">Ticket Sales by Event</h3>
+                <p className="text-xs text-gray-500 mt-0.5">VIP vs Regular</p>
+              </div>
+              <span className="text-2xl">🎟️</span>
+            </div>
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={ticketData} barSize={14} margin={{ top: 5, right: 5, left: 0, bottom: 45 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#1a4a2a" opacity={0.5}/>
+                <XAxis dataKey="event" stroke="#374151" tick={{ fill: '#6b7280', fontSize: 10 }} angle={-30} textAnchor="end"/>
+                <YAxis stroke="#374151" tick={{ fill: '#6b7280', fontSize: 11 }}/>
+                <Tooltip content={<ChartTip />}/>
+                <Legend wrapperStyle={{ fontSize: 12, color: '#9ca3af' }}/>
+                <Bar dataKey="vip"     name="VIP"     fill="#fbbf24" radius={[6,6,0,0]}/>
+                <Bar dataKey="regular" name="Regular" fill="#4ade80" radius={[6,6,0,0]}/>
+              </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
 
-        {/* Top Events Chart */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700 shadow-sm">
-          <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-            <FiTrendingUp className="text-blue-600" />
-            Top Selling Events
-          </h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={topEventsData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#374151" opacity={0.1} />
-              <XAxis dataKey="event" stroke="#9CA3AF" />
-              <YAxis stroke="#9CA3AF" />
-              <Tooltip 
-                contentStyle={{ 
-                  backgroundColor: '#1F2937', 
-                  border: 'none', 
-                  borderRadius: '8px',
-                  color: '#fff'
-                }} 
-              />
-              <Legend />
-              <Bar dataKey="tickets" fill="#3B82F6" radius={[8, 8, 0, 0]} />
-              <Bar dataKey="revenue" fill="#10B981" radius={[8, 8, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+          {/* Event Types + Quick Actions */}
+          <div className="flex flex-col gap-5">
 
-        {/* Recent Bookings Table */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-              <FiShoppingCart className="text-yellow-600" />
-              Recent Bookings
-            </h3>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-gray-50 dark:bg-gray-900/50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Booking ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Customer</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Event</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Seats</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Amount</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {recentBookings.map((booking) => (
-                  <tr key={booking.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
-                      {booking.id}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
-                      {booking.customer}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
-                      {booking.event}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
-                      {booking.seats}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-white">
-                      ${booking.amount}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <StatusBadge status={booking.status} />
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">
-                      {booking.date}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm">
-                      <button className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 font-medium">
-                        View
-                      </button>
-                    </td>
-                  </tr>
+            {/* Event type distribution */}
+            <div className="rounded-2xl p-6 flex-1" style={{ background: card, border: `1px solid ${cardBorder}` }}>
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h3 className="text-base font-bold text-white">Event Distribution</h3>
+                  <p className="text-xs text-gray-500 mt-0.5">By category</p>
+                </div>
+                <span className="text-2xl">📊</span>
+              </div>
+              <div className="space-y-2">
+                {eventTypeData.map((e, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: e.fill }}/>
+                    <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ background: '#ffffff0d' }}>
+                      <div className="h-full rounded-full" style={{ width: `${e.value}%`, background: e.fill + 'bb' }}/>
+                    </div>
+                    <span className="text-xs font-semibold w-10 text-right" style={{ color: e.fill }}>{e.value}%</span>
+                    <span className="text-xs text-gray-400 w-16">{e.name}</span>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="rounded-2xl p-5" style={{ background: 'linear-gradient(135deg, #052e16, #0a1628)', border: `1px solid #fbbf2433` }}>
+              <p className="text-xs font-bold uppercase tracking-widest mb-4" style={{ color: '#fbbf24' }}>
+                ⚡ Quick Actions
+              </p>
+              <div className="grid grid-cols-2 gap-2.5">
+                {[
+                  { label: 'New Event',   icon: '📅', path: '/admin/events/create',   col: '#4ade80' },
+                  { label: 'New Stadium', icon: '🏟️', path: '/admin/stadiums/create', col: '#60a5fa' },
+                  { label: 'Bookings',    icon: '📋', path: '/admin/bookings',         col: '#fbbf24' },
+                  { label: 'Reports',     icon: '📊', path: '/admin/reports',          col: '#a78bfa' },
+                  { label: 'Users',       icon: '👥', path: '/admin/users',            col: '#34d399' },
+                  { label: 'Settings',    icon: '⚙️', path: '/admin/settings',        col: '#fb923c' },
+                ].map((a, i) => (
+                  <button key={i} onClick={() => navigate(a.path)}
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all hover:scale-105 active:scale-95"
+                    style={{ background: a.col + '15', color: a.col, border: `1px solid ${a.col}33` }}>
+                    <span className="text-base">{a.icon}</span>
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* ══════════════════════════════════════════════════════════════
+            UPCOMING EVENTS
+        ══════════════════════════════════════════════════════════════ */}
+        {upcomingEvents.length > 0 && (
+          <div className="rounded-2xl overflow-hidden" style={{ background: card, border: `1px solid ${cardBorder}` }}>
+            {/* Header */}
+            <div className="px-6 py-4 flex items-center justify-between"
+              style={{ borderBottom: `1px solid ${cardBorder}`, background: '#071a0f' }}>
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                🏟️ <span style={{ color: '#4ade80' }}>Upcoming</span>&nbsp;Events
+              </h3>
+              <button onClick={() => navigate('/admin/events')}
+                className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-105"
+                style={{ color: '#4ade80', background: '#4ade8015', border: '1px solid #4ade8033' }}>
+                View All →
+              </button>
+            </div>
+
+            <div className="divide-y" style={{ borderColor: cardBorder }}>
+              {upcomingEvents.map((ev, i) => (
+                <div key={i} className="px-6 py-4 flex items-center gap-4 transition-colors hover:bg-white/5">
+                  {/* Index badge */}
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-black flex-shrink-0"
+                    style={{ background: '#4ade8022', color: '#4ade80', border: '1px solid #4ade8033' }}>
+                    {i + 1}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-white truncate">{ev.event_name}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">
+                      {ev.stadium?.stadium_name || '—'} &bull;{' '}
+                      {ev.event_date ? new Date(ev.event_date).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }) : '—'}
+                    </p>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className="font-black" style={{ color: '#4ade80' }}>${parseFloat(ev.ticket_price || 0).toFixed(2)}</p>
+                    <p className="text-xs text-gray-500">per seat</p>
+                  </div>
+                  <span className="text-xs font-bold px-3 py-1 rounded-full flex-shrink-0"
+                    style={{ background: '#4ade8022', color: '#4ade80', border: '1px solid #4ade8044' }}>
+                    {ev.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ══════════════════════════════════════════════════════════════
+            RECENT BOOKINGS TABLE
+        ══════════════════════════════════════════════════════════════ */}
+        <div className="rounded-2xl overflow-hidden" style={{ background: card, border: `1px solid ${cardBorder}` }}>
+          {/* Table header */}
+          <div className="px-6 py-4 flex items-center justify-between"
+            style={{ borderBottom: `1px solid ${cardBorder}`, background: '#071a0f' }}>
+            <h3 className="text-base font-bold text-white flex items-center gap-2">
+              🎫 <span style={{ color: '#fbbf24' }}>Recent</span>&nbsp;Bookings
+            </h3>
+            <button onClick={() => navigate('/admin/bookings')}
+              className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-105"
+              style={{ color: '#fbbf24', background: '#fbbf2415', border: '1px solid #fbbf2433' }}>
+              View All →
+            </button>
+          </div>
+
+          {recentBookings.length === 0 ? (
+            <div className="text-center py-16">
+              <div className="text-5xl mb-3">🎫</div>
+              <p className="text-gray-500 font-medium">No bookings yet</p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr style={{ background: '#0a2a1a' }}>
+                    {['Booking ID','Customer','Event','Amount','Payment','Status','Date','Action'].map(h => (
+                      <th key={h} className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider"
+                        style={{ color: '#6b7280', borderBottom: `1px solid ${cardBorder}` }}>
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentBookings.map((b, i) => (
+                    <tr key={i} className="transition-colors hover:bg-white/5"
+                      style={{ borderBottom: `1px solid ${cardBorder}` }}>
+
+                      <td className="px-5 py-3.5 font-mono font-bold" style={{ color: '#4ade80' }}>
+                        {b.id}
+                      </td>
+
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-black flex-shrink-0"
+                            style={{ background: 'linear-gradient(135deg, #4ade80, #059669)', color: '#020c08' }}>
+                            {b.customer.charAt(0).toUpperCase()}
+                          </div>
+                          <span className="text-gray-200 font-medium truncate max-w-[110px]">{b.customer}</span>
+                        </div>
+                      </td>
+
+                      <td className="px-5 py-3.5 text-gray-300 max-w-[160px] truncate">{b.event}</td>
+
+                      <td className="px-5 py-3.5 font-black text-white">${b.amount.toFixed(2)}</td>
+
+                      <td className="px-5 py-3.5 text-gray-400">{b.method}</td>
+
+                      <td className="px-5 py-3.5"><StatusPill status={b.status}/></td>
+
+                      <td className="px-5 py-3.5 text-gray-400 whitespace-nowrap">{b.date}</td>
+
+                      <td className="px-5 py-3.5">
+                        <button onClick={() => navigate('/admin/bookings')}
+                          className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-105"
+                          style={{ color: '#4ade80', background: '#4ade8015', border: '1px solid #4ade8033' }}>
+                          View
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
       </div>
     </AdminLayout>
   );

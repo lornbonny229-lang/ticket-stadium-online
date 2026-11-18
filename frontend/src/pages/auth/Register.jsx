@@ -105,7 +105,7 @@ const Register = () => {
               <IoTicketOutline size={48} className="text-white" />
             </div>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Stadium Tickets</h1>
+          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">EasyTicket</h1>
           <p className="text-gray-600 dark:text-gray-400 mt-2">Create your account</p>
         </div>
 

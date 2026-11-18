@@ -408,7 +408,7 @@
 
         <!-- Footer -->
         <div class="footer">
-            <div>StadiumTickets Online Booking System</div>
+            <div>EasyTicket – Online Ticket Booking System</div>
             <div style="margin-top: 5px;">Booking Date: {{ \Carbon\Carbon::parse($booking->created_at)->format('F j, Y g:i A') }}</div>
             
             <div class="terms">

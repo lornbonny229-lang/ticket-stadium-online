@@ -12,11 +12,12 @@ const Footer = () => {
           {/* Brand */}
           <div>
             <div className="mb-4 flex items-center gap-3 text-xl font-extrabold tracking-tight text-white">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500 text-gray-950"><FiMapPin size={21} /></span>
-              <span>Stadium<span className="text-emerald-400">Tickets</span></span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl font-black text-sm text-white"
+                style={{ background: 'linear-gradient(135deg,#0d7a55,#12b87e)' }}>ET</span>
+              <span>Easy<span className="text-emerald-400">Ticket</span></span>
             </div>
             <p className="max-w-sm text-sm leading-7 text-gray-400">
-              Your trusted platform for booking stadium event tickets online. Experience the excitement of live events with ease.
+              EasyTicket – Cambodia's premier online ticket booking system. Book seats for athletics, football, SEA Games and more — instant e-tickets, secure payment.
             </p>
           </div>
 
@@ -84,7 +85,7 @@ const Footer = () => {
 
         <div className="mt-10 border-t border-white/10 pt-6 text-center">
           <p className="text-sm text-gray-500">
-            &copy; {currentYear} StadiumTickets. All rights reserved.
+            &copy; {currentYear} EasyTicket – Online Ticket Booking System. All rights reserved.
           </p>
         </div>
       </div>

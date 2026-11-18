@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import CustomerLayout from '../../layouts/CustomerLayout';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import QRCodeDisplay from '../../components/customer/QRCodeDisplay';
+import BackButton from '../../components/shared/BackButton';
 import { getTickets, getTicketByBookingId } from '../../services/ticketService';
 import { formatDate, formatTime } from '../../utils/formatDate';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -86,6 +88,9 @@ const Tickets = () => {
     <CustomerLayout>
       {/* Page Header */}
       <div className="mb-8">
+        <div className="mb-4">
+          <BackButton to={bookingId ? '/my-bookings' : '/events'} label={bookingId ? 'Back to Bookings' : 'Back to Events'} />
+        </div>
         <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
           {bookingId ? 'Your Ticket' : 'My Tickets'}
         </h1>

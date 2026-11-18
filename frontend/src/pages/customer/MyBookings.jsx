@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import CustomerLayout from '../../layouts/CustomerLayout';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import StatusBadge from '../../components/shared/StatusBadge';
+import BackButton from '../../components/shared/BackButton';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 import { FiCalendar, FiMapPin, FiUsers, FiEye } from 'react-icons/fi';
@@ -44,6 +45,9 @@ const MyBookings = () => {
     <CustomerLayout>
       <div className="max-w-6xl mx-auto">
         <div className="mb-8">
+          <div className="mb-4">
+            <BackButton to="/" label="Back to Home" />
+          </div>
           <h1 className="text-3xl font-bold mb-2">My Bookings</h1>
           <p className="text-gray-600 dark:text-gray-400">
             View and manage your ticket bookings

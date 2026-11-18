@@ -21,6 +21,7 @@ const Events = () => {
   const [filters, setFilters] = useState({
     search: searchParams.get('search') || '',
     stadium_id: searchParams.get('stadium_id') || '',
+    sport_type: searchParams.get('sport_type') || '',
     date: searchParams.get('date') || '',
     status: 'upcoming'
   });
@@ -42,7 +43,7 @@ const Events = () => {
     }, 300);
     
     return () => clearTimeout(timeoutId);
-  }, [filters.search, filters.stadium_id, filters.date, filters.status, pagination.currentPage]);
+  }, [filters.search, filters.stadium_id, filters.sport_type, filters.date, filters.status, pagination.currentPage]);
 
   const fetchStadiums = async () => {
     try {
@@ -158,6 +159,7 @@ const Events = () => {
     setFilters({
       search: '',
       stadium_id: '',
+      sport_type: '',
       date: '',
       status: 'upcoming'
     });
@@ -196,7 +198,7 @@ const Events = () => {
           </div>
 
           {/* Filter Controls */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             {/* Stadium Filter */}
             <div>
               <label htmlFor="stadium_id" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -215,6 +217,23 @@ const Events = () => {
                     {stadium.stadium_name}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="sport_type" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Sport
+              </label>
+              <select
+                id="sport_type"
+                name="sport_type"
+                value={filters.sport_type}
+                onChange={handleFilterChange}
+                className="input-field"
+              >
+                <option value="">All Sports</option>
+                <option value="football">Football</option>
+                <option value="volleyball">Volleyball</option>
               </select>
             </div>
 

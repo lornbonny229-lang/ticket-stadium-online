@@ -18,7 +18,7 @@ class BookingController extends Controller
         $validator = Validator::make($request->all(), [
             'event_id' => 'required|exists:events,id',
             'seat_ids' => 'required|array|min:1|max:10',
-            'seat_ids.*' => 'exists:seats,id',
+            'seat_ids.*' => 'exists:seats,id|distinct',
         ]);
 
         if ($validator->fails()) {
@@ -41,7 +41,13 @@ class BookingController extends Controller
                       ->whereIn('booking_status', ['pending', 'confirmed']);
             })->whereIn('seat_id', $seatIds)->pluck('seat_id')->toArray();
 
-            if (count($bookedSeatIds) > 0) {
+            $seats = Seat::whereIn('id', $seatIds)
+                ->where('stadium_id', $event->stadium_id)
+                ->get();
+            $hasUnavailableSeat = $seats->count() !== count($seatIds)
+                || $seats->contains(fn ($seat) => $seat->status !== 'available');
+
+            if (count($bookedSeatIds) > 0 || $hasUnavailableSeat) {
                 DB::rollBack();
                 return response()->json([
                     'success' => false,
@@ -49,8 +55,6 @@ class BookingController extends Controller
                 ], 422);
             }
 
-            // Get seats with pricing
-            $seats = Seat::whereIn('id', $seatIds)->get();
             $totalAmount = 0;
 
             foreach ($seats as $seat) {

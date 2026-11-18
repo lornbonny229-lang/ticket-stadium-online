@@ -1,0 +1,29 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "BLOCKER-1",
+      "file": "app/Http/Controllers/Api/InvoiceController.php",
+      "line": 7,
+      "description": "Wrong DomPDF facade namespace. Import is `Barryvdh\\LaravelDompdf\\Facade\\Pdf` but vendor class is `Barryvdh\\DomPDF\\Facade\\Pdf`. Every call to downloadPdf() throws a fatal 'Class not found' error.",
+      "consequence": "PDF download endpoint is completely non-functional at runtime.",
+      "correction": "Change line 7 to: use Barryvdh\\DomPDF\\Facade\\Pdf;"
+    },
+    {
+      "id": "BLOCKER-2",
+      "file": "app/Services/BakongPaymentService.php",
+      "description": "Hardcoded sub-TLV '0010bakong.com.kh' declares length 10 (decimal) for the value 'bakong.com.kh' which is 13 characters. EMV/KHQR parsers validate length fields and will reject the payload.",
+      "consequence": "Every generated KHQR QR code is unscannable by compliant Bakong/KHQR readers.",
+      "correction": "Change '0010bakong.com.kh' to '0013bakong.com.kh'."
+    },
+    {
+      "id": "BLOCKER-3",
+      "file": "app/Http/Controllers/Api/InvoiceController.php",
+      "line_range": "54-60",
+      "description": "Token bypass using md5('invoice-'.$bookingId) is fully predictable from the public booking ID. Any authenticated user can construct the token and download another user's invoice PDF, bypassing the ownership check.",
+      "consequence": "IDOR: invoice data for any booking is accessible to any authenticated user.",
+      "correction": "Remove the token bypass block. Use Laravel URL::temporarySignedRoute() if a shareable download link is required."
+    }
+  ],
+  "reviewDoc": "c:\\Users\\USER\\Desktop\\ticket stadium online\\fresh-backend\\.agents\\tasks\\bakong-payment\\backend-review.md"
+}

@@ -27,6 +27,7 @@ class EventController extends Controller
         $validator = Validator::make($request->all(), [
             'stadium_id' => 'required|exists:stadiums,id',
             'event_name' => 'required|string|max:255',
+            'sport_type' => 'sometimes|in:football,volleyball',
             'description' => 'nullable|string',
             'event_date' => 'required|date',
             'start_time' => 'required',
@@ -94,6 +95,7 @@ class EventController extends Controller
         $validator = Validator::make($request->all(), [
             'stadium_id' => 'sometimes|exists:stadiums,id',
             'event_name' => 'sometimes|string|max:255',
+            'sport_type' => 'sometimes|in:football,volleyball',
             'description' => 'nullable|string',
             'event_date' => 'sometimes|date',
             'start_time' => 'sometimes',

@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ─── Khmer Unicode range subset — ensure glyphs load ─────────────────────── */
+@font-face {
+  font-family: 'Kantumruy Pro';
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Hanuman';
+  font-display: swap;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -9,186 +19,194 @@
 
   body {
     @apply bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100;
-    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    /* Kantumruy Pro first — covers Khmer Unicode (U+1780–U+17FF)
+       Falls back to Inter for Latin, then system fonts */
+    font-family: 'Kantumruy Pro', 'Hanuman', 'Inter', ui-sans-serif, system-ui,
+                 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    /* Khmer needs extra line-height — glyphs have tall ascenders/descenders */
+    line-height: 1.75;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Khmer text needs taller line-height */
+  :lang(km), .font-khmer, .khmer {
+    font-family: 'Kantumruy Pro', 'Hanuman', sans-serif !important;
+    line-height: 2;
+    letter-spacing: 0;
+  }
+
+  /* Headings: slightly tighter line-height for Latin, more for Khmer */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Kantumruy Pro', 'Hanuman', 'Inter', sans-serif;
+    line-height: 1.3;
+  }
+
+  /* Pure Latin headings (no Khmer chars) can use Inter weight */
+  .font-latin {
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  }
+
   ::selection {
-    @apply bg-emerald-200 text-emerald-950;
+    @apply bg-yellow-200 text-yellow-950;
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-emerald-500 ring-offset-2 ring-offset-white dark:ring-offset-gray-900;
+    @apply outline-none ring-2 ring-yellow-500 ring-offset-2 ring-offset-white dark:ring-offset-gray-900;
   }
 
-  button,
-  a {
+  button, a {
     -webkit-tap-highlight-color: transparent;
   }
 }
 
 @layer components {
+  /* ── Khmer-specific text utilities ─────────────────────────────────────── */
+  .text-kh {
+    font-family: 'Kantumruy Pro', 'Hanuman', sans-serif;
+    line-height: 1.9;
+  }
+  .text-kh-sm {
+    font-family: 'Kantumruy Pro', 'Hanuman', sans-serif;
+    line-height: 1.9;
+    font-size: 0.875rem;
+  }
+  .text-kh-lg {
+    font-family: 'Kantumruy Pro', 'Hanuman', sans-serif;
+    line-height: 1.8;
+    font-size: 1.125rem;
+  }
+  .text-kh-xl {
+    font-family: 'Kantumruy Pro', 'Hanuman', sans-serif;
+    line-height: 1.65;
+    font-size: 1.5rem;
+  }
+  .text-kh-2xl {
+    font-family: 'Kantumruy Pro', 'Hanuman', sans-serif;
+    line-height: 1.55;
+    font-size: 2rem;
+  }
+  .text-kh-3xl {
+    font-family: 'Kantumruy Pro', 'Hanuman', sans-serif;
+    line-height: 1.45;
+    font-size: 2.5rem;
+  }
+
+  /* ── Buttons ──────────────────────────────────────────────────────────── */
   .btn-primary {
     @apply bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed;
+    font-family: 'Kantumruy Pro', 'Hanuman', 'Inter', sans-serif;
   }
-  
   .btn-secondary {
     @apply bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 font-semibold py-2.5 px-5 rounded-xl transition-all duration-200 shadow-sm;
+    font-family: 'Kantumruy Pro', 'Hanuman', 'Inter', sans-serif;
   }
-  
   .btn-danger {
     @apply bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 px-5 rounded-xl transition-colors duration-200;
   }
-  
+  .btn-gold {
+    background: linear-gradient(135deg, #fbbf24, #d97706);
+    color: #060401;
+    font-family: 'Kantumruy Pro', 'Hanuman', 'Inter', sans-serif;
+    font-weight: 900;
+    border-radius: 1rem;
+    padding: 0.75rem 2rem;
+    transition: all 0.2s;
+    box-shadow: 0 0 24px #fbbf2430;
+  }
+  .btn-gold:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 36px #fbbf2450;
+  }
+
+  /* ── Cards ─────────────────────────────────────────────────────────────── */
   .card {
     @apply bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/80 rounded-2xl shadow-sm p-6 transition-all duration-200;
   }
-  
   .card-hover {
     @apply card hover:shadow-lg hover:-translate-y-1 cursor-pointer;
   }
-  
+  .card-dark {
+    background: linear-gradient(160deg, #0a0800, #160f00);
+    border: 1px solid #b8860b33;
+    border-radius: 1.5rem;
+    padding: 1.5rem;
+  }
+
+  /* ── Inputs ─────────────────────────────────────────────────────────────── */
   .input-field {
-    @apply w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none transition-all placeholder:text-gray-400;
+    @apply w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none transition-all placeholder:text-gray-400;
+    font-family: 'Kantumruy Pro', 'Hanuman', 'Inter', sans-serif;
   }
-  
-  .seat-available {
-    @apply bg-green-500 hover:bg-green-400 cursor-pointer text-white text-xs font-bold rounded transition-all duration-150 hover:scale-110;
+
+  /* ── Seat styles ─────────────────────────────────────────────────────── */
+  .seat-available    { @apply bg-green-500  hover:bg-green-400  cursor-pointer text-white text-xs font-bold rounded transition-all duration-150 hover:scale-110; }
+  .seat-reserved     { @apply bg-red-500    cursor-not-allowed  text-white text-xs font-bold rounded opacity-60; }
+  .seat-selected     { @apply bg-yellow-400 cursor-pointer      text-gray-900 text-xs font-bold rounded ring-2 ring-yellow-300 scale-110; }
+  .seat-vip-available{ @apply bg-purple-500 hover:bg-purple-400 cursor-pointer text-white text-xs font-bold rounded transition-all duration-150 hover:scale-110; }
+
+  /* ── Badges ─────────────────────────────────────────────────────────────── */
+  .badge         { @apply inline-flex items-center px-3 py-1 text-xs font-semibold tracking-wide rounded-full; }
+  .badge-success { @apply badge bg-green-100  text-green-800  dark:bg-green-800  dark:text-green-100; }
+  .badge-warning { @apply badge bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100; }
+  .badge-danger  { @apply badge bg-red-100    text-red-800    dark:bg-red-800    dark:text-red-100; }
+  .badge-info    { @apply badge bg-blue-100   text-blue-800   dark:bg-blue-800   dark:text-blue-100; }
+  .badge-gold    {
+    background: #fbbf2422;
+    color: #fbbf24;
+    border: 1px solid #fbbf2444;
+    border-radius: 9999px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 800;
+    font-family: 'Kantumruy Pro', 'Hanuman', sans-serif;
   }
-  
-  .seat-reserved {
-    @apply bg-red-500 cursor-not-allowed text-white text-xs font-bold rounded opacity-60;
-  }
-  
-  .seat-selected {
-    @apply bg-yellow-400 cursor-pointer text-gray-900 text-xs font-bold rounded ring-2 ring-yellow-300 scale-110;
-  }
-  
-  .seat-vip-available {
-    @apply bg-purple-500 hover:bg-purple-400 cursor-pointer text-white text-xs font-bold rounded transition-all duration-150 hover:scale-110;
-  }
-  
-  .badge {
-    @apply inline-flex items-center px-3 py-1 text-xs font-semibold tracking-wide rounded-full;
-  }
-  
-  .badge-success {
-    @apply badge bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100;
-  }
-  
-  .badge-warning {
-    @apply badge bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100;
-  }
-  
-  .badge-danger {
-    @apply badge bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100;
-  }
-  
-  .badge-info {
-    @apply badge bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100;
+
+  /* ── Section label (gold eyebrow) ───────────────────────────────────────── */
+  .section-eyebrow {
+    font-family: 'Kantumruy Pro', 'Hanuman', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    color: #d97706;
   }
 }
 
-/* Custom Animations for Dynamic Homepage */
+/* ── Animations ─────────────────────────────────────────────────────────────── */
 @layer utilities {
-  /* Fade in animation */
   @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
   }
-  
-  .animate-fade-in {
-    animation: fadeIn 0.6s ease-out forwards;
+  .animate-fade-in { animation: fadeIn 0.6s ease-out forwards; }
+
+  @keyframes heroFade {
+    from { opacity: 0; transform: scale(1.04); }
+    to   { opacity: 1; transform: scale(1); }
   }
-  
-  /* Shimmer effect */
+  .animate-hero-fade { animation: heroFade 0.8s ease-in-out; }
+
   @keyframes shimmer {
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(100%);
-    }
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(100%);  }
   }
-  
-  .animate-shimmer {
-    animation: shimmer 3s infinite;
-  }
-  
-  /* Blob animation */
+  .animate-shimmer { animation: shimmer 3s infinite; }
+
   @keyframes blob {
-    0%, 100% {
-      transform: translate(0, 0) scale(1);
-    }
-    25% {
-      transform: translate(20px, -20px) scale(1.1);
-    }
-    50% {
-      transform: translate(-20px, 20px) scale(0.9);
-    }
-    75% {
-      transform: translate(20px, 20px) scale(1.05);
-    }
+    0%, 100% { transform: translate(0,0) scale(1); }
+    25%       { transform: translate(20px,-20px) scale(1.1); }
+    50%       { transform: translate(-20px,20px) scale(0.9); }
+    75%       { transform: translate(20px,20px) scale(1.05); }
   }
-  
-  .animate-blob {
-    animation: blob 7s infinite;
-  }
-  
-  .animation-delay-2000 {
-    animation-delay: 2s;
-  }
-  
-  .animation-delay-4000 {
-    animation-delay: 4s;
-  }
-  
-  /* Count up effect */
-  @keyframes countUp {
-    from {
-      opacity: 0;
-      transform: scale(0.5);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
-  
-  .animate-count-up {
-    animation: countUp 0.8s ease-out;
-  }
-  
-  /* Delay utilities */
-  .delay-100 {
-    animation-delay: 100ms;
-  }
-  
-  .delay-200 {
-    animation-delay: 200ms;
-  }
-  
-  .delay-300 {
-    animation-delay: 300ms;
-  }
-  
-  .delay-400 {
-    animation-delay: 400ms;
-  }
-  
-  .delay-500 {
-    animation-delay: 500ms;
-  }
-  
-  .delay-700 {
-    animation-delay: 700ms;
-  }
+  .animate-blob { animation: blob 7s infinite; }
+
+  .delay-100 { animation-delay: 100ms; }
+  .delay-200 { animation-delay: 200ms; }
+  .delay-300 { animation-delay: 300ms; }
+  .delay-400 { animation-delay: 400ms; }
+  .delay-500 { animation-delay: 500ms; }
+  .delay-700 { animation-delay: 700ms; }
+  .animation-delay-2000 { animation-delay: 2s; }
+  .animation-delay-4000 { animation-delay: 4s; }
 }

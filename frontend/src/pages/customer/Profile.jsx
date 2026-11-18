@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import CustomerLayout from '../../layouts/CustomerLayout';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Alert from '../../components/shared/Alert';
+import BackButton from '../../components/shared/BackButton';
 import { useAuth } from '../../contexts/AuthContext';
 import { validateEmail, validatePhone, validatePassword, validateConfirmPassword, validateRequired } from '../../utils/validations';
 import { IoPersonOutline, IoMailOutline, IoCallOutline, IoLockClosedOutline } from 'react-icons/io5';
@@ -159,6 +160,9 @@ const Profile = () => {
     <CustomerLayout>
       {/* Page Header */}
       <div className="mb-8">
+        <div className="mb-4">
+          <BackButton to="/" label="Back to Home" />
+        </div>
         <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
           My Profile
         </h1>

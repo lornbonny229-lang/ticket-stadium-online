@@ -17,6 +17,10 @@ class EventController extends Controller
             $query->where('status', $request->status);
         }
 
+        if ($request->has('sport_type')) {
+            $query->where('sport_type', $request->sport_type);
+        }
+
         if ($request->has('search')) {
             $query->where('event_name', 'like', '%' . $request->search . '%');
         }
@@ -87,16 +91,23 @@ class EventController extends Controller
             // Get all seats for this stadium
             $allSeats = $event->stadium->seats;
 
-            // Get booked seat IDs for this event
-            $bookedSeatIds = BookingDetail::whereHas('booking', function ($query) use ($id) {
+            // Include the booking state so pending holds and confirmed tickets are displayed distinctly.
+            $seatBookings = BookingDetail::with('booking:id,booking_status')
+                ->whereHas('booking', function ($query) use ($id) {
                 $query->where('event_id', $id)
                       ->whereIn('booking_status', ['pending', 'confirmed']);
-            })->pluck('seat_id')->toArray();
+            })->get()->keyBy('seat_id');
 
-            // Mark seats as available/booked
-            $seats = $allSeats->map(function ($seat) use ($bookedSeatIds) {
+            $seats = $allSeats->map(function ($seat) use ($seatBookings) {
                 $seatArray = $seat->toArray();
-                $seatArray['is_available'] = !in_array($seat->id, $bookedSeatIds);
+                $bookingStatus = $seatBookings->get($seat->id)?->booking?->booking_status;
+                $status = $bookingStatus === 'confirmed'
+                    ? 'booked'
+                    : ($bookingStatus === 'pending' ? 'reserved' : $seat->status);
+
+                $seatArray['status'] = $status;
+                $seatArray['booking_status'] = $bookingStatus;
+                $seatArray['is_available'] = $status === 'available';
                 return $seatArray;
             });
 

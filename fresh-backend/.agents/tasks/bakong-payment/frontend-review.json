@@ -1,0 +1,15 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "B-1",
+      "file": "frontend/src/pages/customer/Payment.jsx",
+      "line": 172,
+      "summary": "Success screen 'View Ticket' button navigates to /tickets/${bookingId}, which has no registered route.",
+      "detail": "App.jsx registers '/tickets' (no parameter) and '/my-bookings/:id'. There is no '/tickets/:id' route. The catch-all redirects to '/' so the user loses their ticket view after a successful payment.",
+      "consequence": "After paying, clicking 'View Ticket' silently drops the user on the home page instead of showing their ticket.",
+      "correction": "Change the navigate target to '/my-bookings/${bookingId}' (the existing parameterised route that renders <Tickets />), or register a '/tickets/:id' route in App.jsx pointing to <Tickets />."
+    }
+  ],
+  "reviewDoc": "c:\\Users\\USER\\Desktop\\ticket stadium online\\fresh-backend\\.agents\\tasks\\bakong-payment\\frontend-review.md"
+}

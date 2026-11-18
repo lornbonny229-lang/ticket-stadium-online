@@ -4,6 +4,7 @@ import CustomerLayout from '../../layouts/CustomerLayout';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import StatusBadge from '../../components/shared/StatusBadge';
 import Alert from '../../components/shared/Alert';
+import BackButton from '../../components/shared/BackButton';
 import { getBookings, cancelBooking } from '../../services/bookingService';
 import { formatDate, formatDateTime } from '../../utils/formatDate';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -78,6 +79,9 @@ const BookingHistory = () => {
     <CustomerLayout>
       {/* Page Header */}
       <div className="mb-8">
+        <div className="mb-4">
+          <BackButton to="/" label="Back to Home" />
+        </div>
         <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-2">
           Booking History
         </h1>

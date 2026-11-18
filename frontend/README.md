@@ -13,6 +13,10 @@ Modern React 18 + Vite + Tailwind CSS frontend for the Stadium Ticket Online Boo
 - Search and filter events by name, date, or category
 - View detailed event information with stadium details
 - Interactive seat selection with real-time availability
+- Volleyball arena map with four-sided seating and VIP seats nearest the court
+- Synchronized interactive seat map and inventory table with search, category/status filters, sorting, and pagination
+- Available, selected, sold, and reserved seat states, plus a booking summary and event-specific LocalStorage selection
+- Typed seating components and a separate 240-seat demo fixture for UI development
 - Secure booking and checkout process
 - Multiple payment method simulations (KHQR, ABA Pay, Wing)
 - QR code ticket generation and PDF download
@@ -42,7 +46,7 @@ Before you begin, ensure you have the following installed:
 
 1. Navigate to the frontend directory:
 ```bash
-cd "d:\ticket stadium online\frontend"
+cd frontend
 ```
 
 2. Install dependencies:
@@ -53,6 +57,15 @@ npm install
 3. Verify the backend is running:
    - Backend API should be accessible at `http://localhost:8000/api`
    - Database should be migrated and seeded
+
+To start the backend from a second terminal in the repository root:
+
+```bash
+cd fresh-backend
+# Configure the database connection in .env first.
+php artisan migrate --seed
+php artisan serve --port=8000
+```
 
 ## 🎮 Running the Application
 
@@ -66,12 +79,20 @@ npm run dev
 
 Visit **http://localhost:5173** in your browser.
 
+For volleyball seat selection, sign in and open an event with the volleyball sport type. Map and table selections are synchronized and limited to 10 seats per booking. Demo seats in `src/data/demoSeats.ts` are fixtures only; live checkout always uses seats returned by the API.
+
 ### Production Build
 
 Build the application for production:
 
 ```bash
 npm run build
+```
+
+Check the TypeScript seating components:
+
+```bash
+npm run typecheck
 ```
 
 Preview the production build:

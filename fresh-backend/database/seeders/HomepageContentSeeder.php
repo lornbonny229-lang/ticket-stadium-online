@@ -30,9 +30,9 @@ class HomepageContentSeeder extends Seeder
 
         HomepageSection::create([
             'section_key'   => 'about',
-            'title'         => 'About StadiumTickets',
-            'subtitle'      => 'Your Trusted Ticket Platform',
-            'description'   => 'We are Cambodia\'s premier online ticket booking platform. With access to hundreds of events across the country, we make it easy to find, book, and enjoy live experiences. From football championships to music festivals — we have it all.',
+            'title'         => 'About EasyTicket',
+            'subtitle'      => 'Cambodia\'s Premier Ticket Platform',
+            'description'   => 'EasyTicket is Cambodia\'s premier online ticket booking system. With access to hundreds of events across the country, we make it easy to find, book, and enjoy live experiences. From athletics championships to football finals — we have it all.',
             'image_path'    => null,
             'buttons'       => [
                 ['text' => 'View All Events', 'url' => '/events', 'style' => 'primary'],
