@@ -169,7 +169,7 @@ const Payment = () => {
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <InvoiceDownload bookingId={bookingId} />
               <button
-                onClick={() => navigate(`/tickets/${bookingId}`)}
+                onClick={() => navigate(`/my-bookings/${bookingId}`)}
                 className="btn-primary"
               >
                 View Ticket
