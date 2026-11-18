@@ -96,3 +96,18 @@ export const resetPassword = async (resetData) => {
     return { data: null, error: handleApiError(error) };
   }
 };
+
+/**
+ * Verify the 6-digit OTP code
+ * @param {string} email
+ * @param {string} code  - 6-digit string
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const verifyResetCode = async (email, code) => {
+  try {
+    const response = await api.post('/auth/verify-reset-code', { email, code });
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
