@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Ticket;
 use App\Mail\BookingConfirmation;
 use App\Services\TelegramService;
+use App\Services\BakongPaymentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -147,6 +148,44 @@ class PaymentController extends Controller
         return response()->json([
             'success' => true,
             'data' => $payment
+        ]);
+    }
+
+    public function generateQr(Request $request)
+    {
+        $request->validate([
+            'booking_id' => 'required|exists:bookings,id',
+        ]);
+
+        $booking = Booking::with('event')->findOrFail($request->booking_id);
+
+        if ($booking->user_id !== $request->user()->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized'
+            ], 403);
+        }
+
+        $service = new BakongPaymentService();
+
+        $serviceFee  = round($booking->total_amount * 0.05, 2);
+        $taxAmount   = round($booking->total_amount * 0.03, 2);
+        $finalAmount = $booking->total_amount + $serviceFee + $taxAmount;
+
+        $qrString = $service->buildKhqrString($finalAmount, 'USD');
+        $qrImage  = $service->generateQrBase64($qrString);
+        $merchant = $service->getMerchantSettings();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'qr_image'       => $qrImage,
+                'qr_string'      => $qrString,
+                'amount'         => $finalAmount,
+                'merchant_name'  => $merchant['merchant_name'],
+                'account_number' => $merchant['account_number'],
+                'expires_at'     => now()->addMinutes(10)->toISOString(),
+            ]
         ]);
     }
 }

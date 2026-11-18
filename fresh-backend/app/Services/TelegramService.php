@@ -13,7 +13,7 @@ class TelegramService
     public function __construct()
     {
         $this->botToken = env('TELEGRAM_BOT_TOKEN');
-        $this->chatId = env('TELEGRAM_CHAT_ID');
+        $this->chatId = env('TELEGRAM_CHAT_ID') ?: \App\Models\SiteSetting::get('telegram_chat_id');
     }
     
     /**
@@ -54,15 +54,15 @@ class TelegramService
         $message .= "📧 <b>Email:</b> {$booking->user->email}\n\n";
         
         $message .= "🎫 <b>Event Details:</b>\n";
-        $message .= "• Event: {$booking->event->title}\n";
-        $message .= "• Stadium: {$booking->event->stadium->name}\n";
+        $message .= "• Event: {$booking->event->event_name}\n";
+        $message .= "• Stadium: {$booking->event->stadium->stadium_name}\n";
         $message .= "• Date: " . \Carbon\Carbon::parse($booking->event->event_date)->format('F j, Y g:i A') . "\n";
-        $message .= "• Seats: {$booking->tickets->count()}\n\n";
+        $message .= "• Seats: {$booking->bookingDetails->count()}\n\n";
         
         $message .= "💰 <b>Payment:</b>\n";
         $message .= "• Amount: $" . number_format($booking->total_amount, 2) . "\n";
         $message .= "• Method: " . strtoupper(str_replace('_', ' ', $booking->payment->payment_method ?? 'N/A')) . "\n";
-        $message .= "• Status: " . strtoupper($booking->status) . "\n\n";
+        $message .= "• Status: " . strtoupper($booking->payment->payment_status ?? $booking->booking_status) . "\n\n";
         
         $message .= "📅 Booking Time: " . $booking->created_at->format('F j, Y g:i A');
         
@@ -77,8 +77,9 @@ class TelegramService
         $message = "❌ <b>Booking Cancelled</b>\n\n";
         $message .= "📋 <b>Booking Number:</b> {$booking->booking_number}\n";
         $message .= "👤 <b>Customer:</b> {$booking->user->name}\n";
-        $message .= "🎫 <b>Event:</b> {$booking->event->title}\n";
+        $message .= "🎫 <b>Event:</b> {$booking->event->event_name}\n";
         $message .= "💰 <b>Amount:</b> $" . number_format($booking->total_amount, 2) . "\n";
+        $message .= "📋 <b>Status:</b> " . strtoupper($booking->booking_status) . "\n";
         $message .= "📅 <b>Cancelled At:</b> " . now()->format('F j, Y g:i A');
         
         return $this->sendMessage($message);

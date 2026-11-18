@@ -20,6 +20,8 @@ use App\Http\Controllers\Api\HeroBannerController;
 use App\Http\Controllers\Api\PromotionalOfferController;
 use App\Http\Controllers\Api\Admin\HeroBannerController as AdminHeroBannerController;
 use App\Http\Controllers\Api\Admin\PromotionalOfferController as AdminPromotionalOfferController;
+use App\Http\Controllers\Api\InvoiceController;
+use App\Http\Controllers\Api\Admin\PaymentSettingsController;
 
 // Public routes
 Route::post('/auth/register', [AuthController::class, 'register']);
@@ -69,6 +71,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Payments
     Route::post('/payments/process', [PaymentController::class, 'process']);
     Route::get('/payments/{id}/status', [PaymentController::class, 'checkStatus']);
+    Route::post('/payments/generate-qr', [PaymentController::class, 'generateQr']);
+    
+    // Invoices
+    Route::get('/invoices/{bookingId}', [InvoiceController::class, 'index']);
+    Route::get('/invoices/{bookingId}/pdf', [InvoiceController::class, 'downloadPdf']);
     
     // Tickets
     Route::get('/tickets', [TicketController::class, 'index']);
@@ -160,4 +167,8 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     Route::get('/settings/{key}', [\App\Http\Controllers\Api\Admin\SiteSettingController::class, 'show']);
     Route::put('/settings/{key}', [\App\Http\Controllers\Api\Admin\SiteSettingController::class, 'update']);
     Route::post('/settings/bulk-update', [\App\Http\Controllers\Api\Admin\SiteSettingController::class, 'bulkUpdate']);
+
+    // Payment Settings (Bakong / Telegram)
+    Route::get('/payment-settings', [PaymentSettingsController::class, 'index']);
+    Route::post('/payment-settings', [PaymentSettingsController::class, 'update']);
 });
