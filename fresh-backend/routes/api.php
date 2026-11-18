@@ -27,6 +27,8 @@ use App\Http\Controllers\Api\Admin\PaymentSettingsController;
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
+Route::post('/auth/verify-reset-code', [AuthController::class, 'verifyResetCode']);
+Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
 
 // Public Homepage Content
 Route::get('/hero-banners', [HeroBannerController::class, 'index']);
