@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use Barryvdh\LaravelDompdf\Facade\Pdf;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
 class InvoiceController extends Controller
@@ -63,14 +63,8 @@ class InvoiceController extends Controller
             'ticket',
         ])->findOrFail($bookingId);
 
-        // Allow authenticated owner or token-based direct download
-        $token = $request->query('token');
-        $validToken = $token && $token === md5('invoice-' . $bookingId);
-
-        if (!$validToken) {
-            if (!$request->user() || $booking->user_id !== $request->user()->id) {
-                return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
-            }
+        if (!$request->user() || $booking->user_id !== $request->user()->id) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
         $serviceFee    = round($booking->total_amount * 0.05, 2);

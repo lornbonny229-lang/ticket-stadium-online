@@ -38,7 +38,7 @@ class BakongPaymentService
         $data  = '000201';                             // Payload Format Indicator
         $data .= '010212';                             // Point of Initiation Method: dynamic
         // Merchant Account Information (tag 29 for Bakong)
-        $accountInfo = '0010bakong.com.kh'
+        $accountInfo = '0013bakong.com.kh'
             . '0115' . str_pad(strlen($s['account_number']), 2, '0', STR_PAD_LEFT) . $s['account_number']
             . '0208' . str_pad(strlen($s['merchant_id']), 2, '0', STR_PAD_LEFT) . $s['merchant_id'];
         $data .= '29' . str_pad(strlen($accountInfo), 2, '0', STR_PAD_LEFT) . $accountInfo;
