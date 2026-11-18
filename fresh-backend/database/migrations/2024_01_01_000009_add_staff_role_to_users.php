@@ -7,6 +7,12 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE users MODIFY role ENUM('customer', 'admin', 'staff') NOT NULL DEFAULT 'customer'");
+
+            return;
+        }
+
         // For SQLite, we need to recreate the table to modify CHECK constraint
         DB::statement("
             CREATE TABLE users_backup AS SELECT * FROM users
@@ -40,6 +46,12 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement("ALTER TABLE users MODIFY role ENUM('customer', 'admin') NOT NULL DEFAULT 'customer'");
+
+            return;
+        }
+
         // Reverse migration
         DB::statement("CREATE TABLE users_backup AS SELECT * FROM users");
         DB::statement("DROP TABLE users");

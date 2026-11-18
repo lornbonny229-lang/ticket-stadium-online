@@ -269,10 +269,163 @@ export const getReports = async (type, params = {}) => {
  */
 export const exportReportPDF = async (type, params = {}) => {
   try {
-    const response = await api.get(`/admin/reports/${type}/export`, {
-      params,
+    const response = await api.get('/admin/reports/export', {
+      params: { ...params, type },
       responseType: 'blob'
     });
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+
+// ==================== HERO BANNERS ====================
+
+/**
+ * Get all hero banners (admin)
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const getHeroBannersAdmin = async () => {
+  try {
+    const response = await api.get('/admin/hero-banners');
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Create new hero banner
+ * @param {FormData} formData - Banner data with image
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const createHeroBanner = async (formData) => {
+  try {
+    const response = await api.post('/admin/hero-banners', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Update hero banner
+ * @param {number} id - Banner ID
+ * @param {FormData} formData - Banner data with image
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const updateHeroBanner = async (id, formData) => {
+  try {
+    const response = await api.post(`/admin/hero-banners/${id}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Delete hero banner
+ * @param {number} id - Banner ID
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const deleteHeroBanner = async (id) => {
+  try {
+    const response = await api.delete(`/admin/hero-banners/${id}`);
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Toggle hero banner active status
+ * @param {number} id - Banner ID
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const toggleHeroBannerActive = async (id) => {
+  try {
+    const response = await api.put(`/admin/hero-banners/${id}/toggle-active`);
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+// ==================== PROMOTIONAL OFFERS ====================
+
+/**
+ * Get all promotional offers (admin)
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const getPromotionalOffersAdmin = async () => {
+  try {
+    const response = await api.get('/admin/promotional-offers');
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Create new promotional offer
+ * @param {FormData} formData - Offer data with image
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const createPromotionalOffer = async (formData) => {
+  try {
+    const response = await api.post('/admin/promotional-offers', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Update promotional offer
+ * @param {number} id - Offer ID
+ * @param {FormData} formData - Offer data with image
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const updatePromotionalOffer = async (id, formData) => {
+  try {
+    const response = await api.post(`/admin/promotional-offers/${id}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Delete promotional offer
+ * @param {number} id - Offer ID
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const deletePromotionalOffer = async (id) => {
+  try {
+    const response = await api.delete(`/admin/promotional-offers/${id}`);
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Toggle promotional offer active status
+ * @param {number} id - Offer ID
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const togglePromotionalOfferActive = async (id) => {
+  try {
+    const response = await api.put(`/admin/promotional-offers/${id}/toggle-active`);
     return { data: response.data, error: null };
   } catch (error) {
     return { data: null, error: handleApiError(error) };

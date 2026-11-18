@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 
 const BookingContext = createContext(null);
 
@@ -15,24 +15,25 @@ export const BookingProvider = ({ children }) => {
   const [currentEvent, setCurrentEvent] = useState(null);
   const [totalAmount, setTotalAmount] = useState(0);
 
+  // Recalculate total whenever selectedSeats changes
+  useEffect(() => {
+    const total = selectedSeats.reduce((sum, seat) => {
+      return sum + (parseFloat(seat.price || seat.ticket_price || 0));
+    }, 0);
+    setTotalAmount(total);
+  }, [selectedSeats]);
+
   const addSeat = (seat) => {
     setSelectedSeats(prev => {
-      // Check if seat is already selected
       if (prev.some(s => s.id === seat.id)) {
         return prev;
       }
-      const newSeats = [...prev, seat];
-      calculateTotal(newSeats);
-      return newSeats;
+      return [...prev, seat];
     });
   };
 
   const removeSeat = (seatId) => {
-    setSelectedSeats(prev => {
-      const newSeats = prev.filter(s => s.id !== seatId);
-      calculateTotal(newSeats);
-      return newSeats;
-    });
+    setSelectedSeats(prev => prev.filter(s => s.id !== seatId));
   };
 
   const clearBooking = () => {
@@ -45,14 +46,6 @@ export const BookingProvider = ({ children }) => {
     setCurrentEvent(event);
     // Clear previous seat selections when changing event
     setSelectedSeats([]);
-    setTotalAmount(0);
-  };
-
-  const calculateTotal = (seats) => {
-    const total = seats.reduce((sum, seat) => {
-      return sum + (parseFloat(seat.price || seat.ticket_price || 0));
-    }, 0);
-    setTotalAmount(total);
   };
 
   const isSeatSelected = (seatId) => {

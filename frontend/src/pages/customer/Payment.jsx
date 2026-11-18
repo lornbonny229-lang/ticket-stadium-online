@@ -30,7 +30,6 @@ const Payment = () => {
   const [alert, setAlert] = useState(null);
   
   const [paymentMethod, setPaymentMethod] = useState('KHQR');
-  const [transactionCode, setTransactionCode] = useState('');
 
   useEffect(() => {
     fetchBooking();
@@ -54,22 +53,12 @@ const Payment = () => {
   const handlePayment = async (e) => {
     e.preventDefault();
     
-    if (!transactionCode.trim()) {
-      setAlert({ type: 'warning', message: 'Please enter a transaction code' });
-      return;
-    }
-    
     setProcessing(true);
     setAlert(null);
-    
-    // Simulate payment processing delay
-    await new Promise(resolve => setTimeout(resolve, 2000));
     
     const paymentData = {
       booking_id: bookingId,
       payment_method: paymentMethod,
-      transaction_code: transactionCode,
-      amount: booking?.total_amount
     };
     
     const { data, error: paymentError } = await processPayment(paymentData);
@@ -90,9 +79,9 @@ const Payment = () => {
 
   const paymentMethods = [
     { id: 'KHQR', name: 'KHQR', icon: IoCashOutline, description: 'Scan and pay with KHQR' },
-    { id: 'ABA', name: 'ABA Pay', icon: IoPhonePortraitOutline, description: 'Pay with ABA mobile app' },
-    { id: 'Wing', name: 'Wing', icon: IoPhonePortraitOutline, description: 'Pay with Wing account' },
-    { id: 'CreditCard', name: 'Credit Card', icon: IoCardOutline, description: 'Pay with credit/debit card' }
+    { id: 'ABA_PAY', name: 'ABA Pay', icon: IoPhonePortraitOutline, description: 'Pay with ABA mobile app' },
+    { id: 'WING', name: 'Wing', icon: IoPhonePortraitOutline, description: 'Pay with Wing account' },
+    { id: 'CREDIT_CARD', name: 'Credit Card', icon: IoCardOutline, description: 'Pay with credit/debit card' }
   ];
 
   if (loading) {
@@ -196,24 +185,6 @@ const Payment = () => {
                 </h3>
 
                 <div className="space-y-4">
-                  <div>
-                    <label htmlFor="transactionCode" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Transaction Code / Reference Number
-                    </label>
-                    <input
-                      type="text"
-                      id="transactionCode"
-                      value={transactionCode}
-                      onChange={(e) => setTransactionCode(e.target.value)}
-                      className="input-field"
-                      placeholder="Enter transaction code (e.g., TXN12345678)"
-                      required
-                    />
-                    <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-                      This is a demo payment. Enter any transaction code to simulate payment.
-                    </p>
-                  </div>
-
                   {/* Demo Instructions */}
                   <div className="bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
                     <p className="text-sm text-yellow-800 dark:text-yellow-200 font-semibold mb-2">
@@ -221,7 +192,7 @@ const Payment = () => {
                     </p>
                     <ul className="text-sm text-yellow-700 dark:text-yellow-300 space-y-1 list-disc list-inside">
                       <li>This is a simulated payment environment</li>
-                      <li>Enter any transaction code to proceed</li>
+                      <li>Select a payment method and confirm to proceed</li>
                       <li>Payment will be automatically approved</li>
                       <li>Your tickets will be generated immediately</li>
                     </ul>

@@ -104,10 +104,14 @@ const SeatManagement = () => {
 
     setGeneratingSeats(true);
 
+    // Backend expects sections array format
     const config = {
-      section: formData.section,
-      seat_count: parseInt(formData.seat_count),
-      seat_prefix: formData.seat_prefix
+      sections: [{
+        name: formData.seat_prefix,
+        type: formData.section, // VIP or Regular
+        rows: Math.ceil(parseInt(formData.seat_count) / 10), // 10 seats per row
+        seats_per_row: 10
+      }]
     };
 
     const { data, error: err } = await generateSeats(selectedStadium, config);
@@ -125,8 +129,8 @@ const SeatManagement = () => {
         seat_prefix: ''
       });
       // Update seats list if returned
-      if (data?.seats) {
-        setSeats(data.seats);
+      if (data?.seats || data?.data) {
+        setSeats(data.seats || data.data || []);
       }
     }
   };

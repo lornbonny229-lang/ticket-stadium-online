@@ -39,7 +39,16 @@ const BookingManagement = () => {
     if (err) {
       setError(err);
     } else {
-      setBookings(data.bookings || data || []);
+      // Extract bookings from nested data structure
+      let bookingsArray = [];
+      if (data?.data?.data) {
+        bookingsArray = data.data.data;
+      } else if (data?.data) {
+        bookingsArray = Array.isArray(data.data) ? data.data : [];
+      } else if (Array.isArray(data)) {
+        bookingsArray = data;
+      }
+      setBookings(bookingsArray);
     }
     setLoading(false);
   };
@@ -56,9 +65,9 @@ const BookingManagement = () => {
     // Filter by search term
     if (searchTerm) {
       filtered = filtered.filter(booking =>
-        booking.user_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        booking.event_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        booking.id?.toString().includes(searchTerm)
+        (booking.user?.name || booking.user_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (booking.event?.event_name || booking.event_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (booking.booking_number || booking.id?.toString() || '').includes(searchTerm)
       );
     }
 
@@ -200,19 +209,19 @@ const BookingManagement = () => {
                       {paginatedBookings.map((booking) => (
                         <tr key={booking.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                           <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
-                            #{booking.id}
+                            {booking.booking_number || `#${booking.id}`}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                            {booking.user_name}
+                            {booking.user?.name || booking.user_name || 'N/A'}
                           </td>
                           <td className="px-6 py-4 text-sm text-gray-900 dark:text-gray-100">
-                            {booking.event_name}
+                            {booking.event?.event_name || booking.event_name || 'N/A'}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                            {formatDate(booking.booking_date)}
+                            {formatDate(booking.booking_date || booking.created_at)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                            ${booking.total_amount}
+                            ${parseFloat(booking.total_amount || 0).toFixed(2)}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <StatusBadge status={booking.booking_status} />
@@ -232,7 +241,7 @@ const BookingManagement = () => {
                               >
                                 Update
                               </button>
-                              {(booking.payment_status === 'paid' || booking.booking_status === 'confirmed') && (
+                              {(booking.payment?.payment_status === 'completed' || booking.booking_status === 'confirmed') && (
                                 <button
                                   onClick={() => handleRefund(booking)}
                                   className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"

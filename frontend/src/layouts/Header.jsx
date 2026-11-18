@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { FiMapPin, FiSun, FiMoon, FiMenu, FiX, FiUser, FiLogOut } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
+import NotificationBell from '../components/shared/NotificationBell';
 
 const Header = () => {
   const { user, logout } = useAuth();
@@ -26,33 +27,35 @@ const Header = () => {
   };
 
   return (
-    <header className="bg-white dark:bg-gray-900 shadow-md sticky top-0 z-40">
-      <nav className="container mx-auto px-4 py-4">
+    <header className="sticky top-0 z-40 border-b border-gray-200/80 bg-white/95 shadow-sm backdrop-blur-xl dark:border-gray-800 dark:bg-gray-950/95">
+      <nav className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 text-2xl font-bold text-blue-600 dark:text-blue-400">
-            <FiMapPin size={28} />
-            <span>StadiumTickets</span>
+          <Link to="/" className="group flex items-center gap-3 text-xl font-extrabold tracking-tight text-gray-950 dark:text-white">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-900/15 transition-transform group-hover:-rotate-6">
+              <FiMapPin size={21} />
+            </span>
+            <span>Stadium<span className="text-emerald-600 dark:text-emerald-400">Tickets</span></span>
           </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-6">
             <Link 
               to="/" 
-              className={`font-medium transition-colors ${
+              className={`rounded-full px-3 py-2 text-sm font-semibold transition-colors ${
                 isActive('/') 
-                  ? 'text-blue-600 dark:text-blue-400' 
-                  : 'text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400'
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' 
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
               }`}
             >
               Home
             </Link>
             <Link 
               to="/events" 
-              className={`font-medium transition-colors ${
+              className={`rounded-full px-3 py-2 text-sm font-semibold transition-colors ${
                 isActive('/events') 
-                  ? 'text-blue-600 dark:text-blue-400' 
-                  : 'text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400'
+                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' 
+                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
               }`}
             >
               Events
@@ -61,11 +64,14 @@ const Header = () => {
             {/* Theme Toggle */}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              className="rounded-xl p-2.5 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
               aria-label="Toggle theme"
             >
               {isDark ? <FiSun size={20} /> : <FiMoon size={20} />}
             </button>
+
+            {/* Notification Bell - Only show when logged in */}
+            {user && <NotificationBell />}
 
             {/* Auth Buttons */}
             {user ? (
@@ -75,7 +81,7 @@ const Header = () => {
                 </span>
                 <Link 
                   to="/profile" 
-                  className="flex items-center gap-2 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                  className="flex items-center gap-2 text-gray-700 transition-colors hover:text-emerald-700 dark:text-gray-300 dark:hover:text-emerald-400"
                 >
                   <FiUser size={18} />
                   <span>Profile</span>
@@ -102,16 +108,17 @@ const Header = () => {
 
           {/* Mobile Menu Button */}
           <div className="md:hidden flex items-center gap-2">
+            {user && <NotificationBell />}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              className="rounded-xl p-2.5 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
               aria-label="Toggle theme"
             >
               {isDark ? <FiSun size={20} /> : <FiMoon size={20} />}
             </button>
             <button
               onClick={toggleMobileMenu}
-              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              className="rounded-xl p-2.5 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
               aria-label="Toggle menu"
             >
               {isMobileMenuOpen ? <FiX size={24} /> : <FiMenu size={24} />}
@@ -121,7 +128,7 @@ const Header = () => {
 
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+          <div className="mt-4 border-t border-gray-200 pt-4 dark:border-gray-700 md:hidden">
             <div className="flex flex-col gap-4">
               <Link 
                 to="/" 

@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             StadiumSeeder::class,
             EventSeeder::class,
             SeatSeeder::class,
+            HomepageContentSeeder::class,
         ]);
     }
 }

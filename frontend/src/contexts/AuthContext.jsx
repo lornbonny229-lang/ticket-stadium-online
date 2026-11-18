@@ -73,11 +73,16 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     try {
-      await api.post('/auth/logout');
+      // Only call API if we have a token
+      const token = localStorage.getItem('auth_token');
+      if (token) {
+        await api.post('/auth/logout');
+      }
     } catch (error) {
-      // Continue with logout even if API call fails
-      console.error('Logout API call failed:', error);
+      // Log error but don't prevent logout
+      console.log('Logout API error (non-critical):', error.message);
     } finally {
+      // Always clear local state regardless of API call result
       setToken(null);
       setUser(null);
       localStorage.removeItem('auth_token');
@@ -116,7 +121,8 @@ export const AuthProvider = ({ children }) => {
     getUser,
     updateProfile,
     isAuthenticated: !!token,
-    isAdmin: user?.role === 'admin'
+    isAdmin: user?.role === 'admin',
+    isStaff: user?.role === 'staff'
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -24,6 +24,14 @@ class BookingController extends Controller
 
         $bookings = $query->orderBy('created_at', 'desc')->paginate(20);
 
+        // Transform the data to include direct fields for easier frontend consumption
+        $bookings->getCollection()->transform(function($booking) {
+            $booking->user_name = $booking->user->name ?? 'N/A';
+            $booking->event_name = $booking->event->event_name ?? 'N/A';
+            $booking->stadium_name = $booking->event->stadium->name ?? 'N/A';
+            return $booking;
+        });
+
         return response()->json([
             'success' => true,
             'data' => $bookings

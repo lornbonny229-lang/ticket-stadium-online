@@ -12,7 +12,9 @@ import { IoTicketOutline, IoCalendarOutline, IoLocationOutline } from 'react-ico
  * Tickets page - View all user tickets with QR codes
  */
 const Tickets = () => {
-  const { bookingId } = useParams();
+  const { bookingId: routeBookingId, id } = useParams();
+  // Support both /my-bookings/:id and /tickets/:bookingId route patterns
+  const bookingId = routeBookingId || id;
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -43,7 +45,12 @@ const Tickets = () => {
     } else {
       // Normalize data structure
       const ticketData = data?.data || data;
-      setTickets(Array.isArray(ticketData) ? ticketData : [ticketData]);
+      // Guard against null/undefined before wrapping in array
+      if (ticketData == null) {
+        setTickets([]);
+      } else {
+        setTickets(Array.isArray(ticketData) ? ticketData : [ticketData]);
+      }
     }
   };
 

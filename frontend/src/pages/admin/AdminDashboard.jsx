@@ -21,12 +21,20 @@ const AdminDashboard = () => {
     setError(null);
     try {
       const { data, error: err } = await getDashboardStats();
+      console.log('Raw API response:', data); // Debug
+      
       if (err) {
         setError(err);
+        console.error('Dashboard error:', err);
       } else {
-        setStats(data);
+        // Extract the actual data from the nested structure
+        const actualData = data?.data || data;
+        console.log('Extracted stats:', actualData); // Debug
+        console.log('Total bookings:', actualData?.total_bookings); // Debug
+        setStats(actualData);
       }
     } catch (err) {
+      console.error('Exception:', err);
       setError('Failed to load dashboard data');
     } finally {
       setLoading(false);
@@ -34,14 +42,29 @@ const AdminDashboard = () => {
   };
 
   // Sample data for charts (replace with real data from stats)
-  const monthlyRevenueData = [
-    { month: 'Jan', revenue: 12000, bookings: 45 },
-    { month: 'Feb', revenue: 19000, bookings: 67 },
-    { month: 'Mar', revenue: 15000, bookings: 52 },
-    { month: 'Apr', revenue: 25000, bookings: 89 },
-    { month: 'May', revenue: 32000, bookings: 112 },
-    { month: 'Jun', revenue: 28000, bookings: 98 }
+  const monthlyRevenueData = stats?.monthly_revenue?.map(item => ({
+    month: new Date(item.year, item.month - 1).toLocaleDateString('en-US', { month: 'short' }),
+    revenue: parseFloat(item.total || 0),
+    bookings: 0
+  })) || [
+    { month: 'Jan', revenue: 0, bookings: 0 },
+    { month: 'Feb', revenue: 0, bookings: 0 },
+    { month: 'Mar', revenue: 0, bookings: 0 },
+    { month: 'Apr', revenue: 0, bookings: 0 },
+    { month: 'May', revenue: 0, bookings: 0 },
+    { month: 'Jun', revenue: 0, bookings: 0 }
   ];
+
+  // Add booking counts to revenue data
+  if (stats?.monthly_bookings) {
+    stats.monthly_bookings.forEach(item => {
+      const monthName = new Date(item.year, item.month - 1).toLocaleDateString('en-US', { month: 'short' });
+      const dataPoint = monthlyRevenueData.find(d => d.month === monthName);
+      if (dataPoint) {
+        dataPoint.bookings = item.count || 0;
+      }
+    });
+  }
 
   const eventDistributionData = [
     { name: 'Concerts', value: 35, color: '#3B82F6' },
@@ -57,19 +80,22 @@ const AdminDashboard = () => {
     { event: 'Music Festival', tickets: 280, revenue: 28000 }
   ];
 
-  const recentBookings = [
-    { id: '#BK001', customer: 'John Doe', event: 'Concert Night', seats: 'A12, A13', amount: 200, status: 'confirmed', date: '2024-10-09' },
-    { id: '#BK002', customer: 'Jane Smith', event: 'Football Match', seats: 'B5', amount: 150, status: 'pending', date: '2024-10-09' },
-    { id: '#BK003', customer: 'Bob Johnson', event: 'Music Festival', seats: 'C20, C21', amount: 300, status: 'confirmed', date: '2024-10-08' },
-    { id: '#BK004', customer: 'Alice Brown', event: 'Basketball Game', seats: 'D10', amount: 180, status: 'confirmed', date: '2024-10-08' }
-  ];
+  const recentBookings = stats?.recent_bookings?.map(booking => ({
+    id: booking.booking_number || `#BK${String(booking.id).padStart(3, '0')}`,
+    customer: booking.user_name || 'N/A',
+    event: booking.event_name || 'N/A',
+    seats: 'Multiple', // You can add seat details later
+    amount: parseFloat(booking.total_amount || 0),
+    status: booking.booking_status || 'pending',
+    date: new Date(booking.booking_date || booking.created_at).toLocaleDateString('en-US')
+  })) || [];
 
   const COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444'];
 
   const statCards = [
     {
       title: 'Total Users',
-      value: stats?.total_users || 245,
+      value: stats?.total_users || 0,
       change: '+12.5%',
       icon: FiUsers,
       gradient: 'from-blue-500 to-blue-600',
@@ -79,7 +105,7 @@ const AdminDashboard = () => {
     },
     {
       title: 'Total Events',
-      value: stats?.total_events || 48,
+      value: stats?.total_events || 0,
       change: '+8.3%',
       icon: FiCalendar,
       gradient: 'from-green-500 to-green-600',
@@ -89,7 +115,7 @@ const AdminDashboard = () => {
     },
     {
       title: 'Total Stadiums',
-      value: stats?.total_stadiums || 12,
+      value: stats?.total_stadiums || 0,
       change: '+2.1%',
       icon: FiMapPin,
       gradient: 'from-purple-500 to-purple-600',
@@ -99,7 +125,7 @@ const AdminDashboard = () => {
     },
     {
       title: 'Total Bookings',
-      value: stats?.total_bookings || 1247,
+      value: stats?.total_bookings || 0,
       change: '+23.7%',
       icon: FiShoppingCart,
       gradient: 'from-yellow-500 to-yellow-600',
@@ -109,7 +135,7 @@ const AdminDashboard = () => {
     },
     {
       title: 'Tickets Sold',
-      value: stats?.tickets_sold || 3542,
+      value: stats?.tickets_sold || stats?.total_bookings || 0,
       change: '+18.4%',
       icon: FiCreditCard,
       gradient: 'from-pink-500 to-pink-600',
@@ -119,7 +145,7 @@ const AdminDashboard = () => {
     },
     {
       title: 'Total Revenue',
-      value: `$${(stats?.total_revenue || 156800).toLocaleString()}`,
+      value: `$${parseFloat(stats?.total_revenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
       change: '+15.8%',
       icon: FiDollarSign,
       gradient: 'from-indigo-500 to-indigo-600',

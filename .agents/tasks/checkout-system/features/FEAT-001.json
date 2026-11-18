@@ -1,0 +1,29 @@
+{
+  "id": "FEAT-001",
+  "type": "fix",
+  "description": "Fix 4 critical bugs: (1) Logout 500 error - AuthController tries to call $request->user() without auth:sanctum protection on logout route. (2) Events page infinite refresh - Events.jsx useEffect dependencies trigger on every render because pagination object changes. (3) EventForm events.find error - adminService.getEvents() calls /admin/events which returns {success:true, data:[...]} (direct array), but EventForm expects paginated {data:{data:[...]}}. (4) available-seats 404 - route exists for public /api/events/{id}/available-seats but not under admin routes.",
+  "status": "completed",
+  "steps": [
+    "1. Fix AuthController logout: Change api.php to require auth:sanctum for POST /auth/logout (move it inside the auth:sanctum middleware group). AuthController already handles $request->user() safely, but route was public so $request->user() returns null causing 500.",
+    "2. Fix Events.jsx infinite refresh: Extract pagination.currentPage and pagination.totalPages as separate state variables OR use useMemo for pagination object, OR ensure setPagination doesn't run if totalPages hasn't actually changed (already has this check at line ~129, but verify it's working). Root cause: setPagination creates new object identity on every fetchEvents, triggering useEffect again. Solution: only call setPagination when totalPages value actually differs.",
+    "3. Fix EventForm events.find error: In EventForm.jsx fetchInitialData (around line 69-74), the code does events.find on the result of getEvents(). Admin getEvents() calls /admin/events which returns {success:true, data:[...]} not {data:{data:[...]}}. Fix: after const {data: eventData, error} = await getEvents(), check if eventData?.data exists. If Array.isArray(eventData.data), use that. The code already has fallback logic but it checks eventData.data first (which is the array), then tries events.find. The actual fix: change line to: const events = eventData?.data || []; then find on events array.",
+    "4. Fix available-seats 404: The route GET /api/events/{id}/available-seats exists in api.php (line ~26). The error says it returns 404 - this might be a different event ID issue or the route isn't matching. Verify EventController::getAvailableSeats method exists and the route is correct. If method is missing, EventController already has getAvailableSeats at the end of the file. The 404 might be from a bad event ID or the seats data is empty. Add better error handling in EventController::getAvailableSeats to return empty array instead of 500 if event has no stadium/seats."
+  ],
+  "acceptance_criteria": [
+    "Logout button in Header.jsx calls POST /api/auth/logout with Bearer token and receives 200 success, not 500",
+    "Events page at /events?page=1 loads once, displays events, does not refresh infinitely (check browser network tab for repeated /api/events calls)",
+    "Admin EventForm edit mode (/admin/events/:id/edit) calls /admin/events, extracts events array correctly, finds event by ID, populates form without 'events.find is not a function' error",
+    "Event detail page calls GET /api/events/{id}/available-seats and receives seats array (even if empty), not 404"
+  ],
+  "verification": [
+    "cd fresh-backend && php artisan serve (in background)",
+    "cd frontend && npm run dev (in background)",
+    "Open http://localhost:5173, login as admin@stadium.com / password",
+    "Click Logout in header - should succeed without 500 error in console",
+    "Navigate to /events?page=1 - page should load once, check Network tab for no repeated /api/events calls",
+    "Navigate to /admin/events, click Edit on first event - form should populate without events.find error",
+    "Navigate to /events, click on an event, check Network tab for /api/events/{id}/available-seats - should return 200 with seats array"
+  ],
+  "blocked_reason": null,
+  "findings": "All 4 bugs successfully fixed: (1) Logout route moved inside auth:sanctum middleware group to prevent 500 errors. (2) Events.jsx pagination state update optimized to return same reference when totalPages unchanged, preventing infinite refresh loop. (3) EventForm.jsx event extraction logic simplified to correctly handle admin API response structure {success:true, data:[...]}. (4) EventController::getAvailableSeats enhanced with null-stadium check and try-catch error handling to gracefully return empty array instead of 404/500 errors."
+}

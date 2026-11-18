@@ -1,0 +1,222 @@
+═══════════════════════════════════════════════════════
+  INSTALL DOMPDF - MANUAL INSTRUCTIONS
+═══════════════════════════════════════════════════════
+
+ERROR: Class "Barryvdh\DomPDF\Facade\Pdf" not found
+
+This means the DomPDF package is NOT installed in your Laravel project.
+
+═══════════════════════════════════════════════════════
+
+METHOD 1: Use the Batch File (EASIEST)
+---------------------------------------
+
+1. Navigate to: d:\ticket stadium online\
+2. Double-click: INSTALL-DOMPDF-NOW.bat
+3. Wait for installation to complete
+4. Press any key when done
+5. Skip to "AFTER INSTALLATION" section below
+
+═══════════════════════════════════════════════════════
+
+METHOD 2: Command Prompt (If batch file fails)
+-----------------------------------------------
+
+1. Press Windows Key + R
+2. Type: cmd
+3. Press Enter
+
+4. Copy and paste these commands ONE BY ONE:
+
+cd /d "d:\ticket stadium online\fresh-backend"
+
+composer require barryvdh/laravel-dompdf
+
+php artisan config:clear
+
+php artisan cache:clear
+
+php artisan view:clear
+
+
+5. Wait for each command to complete before running the next one
+
+═══════════════════════════════════════════════════════
+
+METHOD 3: Git Bash / PowerShell
+--------------------------------
+
+Open Git Bash or PowerShell and run:
+
+cd "d:\ticket stadium online\fresh-backend"
+composer require barryvdh/laravel-dompdf
+php artisan config:clear
+php artisan cache:clear
+php artisan view:clear
+
+═══════════════════════════════════════════════════════
+
+WHAT SHOULD HAPPEN:
+-------------------
+
+When you run the composer command, you should see:
+
+✓ Using version ^2.0 for barryvdh/laravel-dompdf
+✓ ./composer.json has been updated
+✓ Loading composer repositories with package information
+✓ Updating dependencies
+✓ Lock file operations: X installs, X updates, X removals
+✓ Writing lock file
+✓ Installing dependencies from lock file
+✓ Package operations: X installs, X updates, X removals
+✓ Package manifest generated successfully
+
+This means installation is successful!
+
+═══════════════════════════════════════════════════════
+
+AFTER INSTALLATION:
+-------------------
+
+1. Restart your Laravel server:
+   
+   Stop the current server (Ctrl+C)
+   
+   Then run:
+   cd "d:\ticket stadium online\fresh-backend"
+   php artisan serve
+
+
+2. Frontend should still be running:
+   cd "d:\ticket stadium online\frontend"
+   npm run dev
+
+
+3. Test the PDF download:
+   - Open: http://localhost:5173
+   - Login: customer@stadium.com / password
+   - Go to "My Bookings"
+   - Click "📥 Download PDF Ticket"
+   - PDF should download successfully!
+
+═══════════════════════════════════════════════════════
+
+TROUBLESHOOTING:
+----------------
+
+Problem: "composer: command not found"
+Solution: 
+  - Install Composer from: https://getcomposer.org/download/
+  - Or use full path: C:\ProgramData\ComposerSetup\bin\composer.bat
+
+
+Problem: "php: command not found"
+Solution:
+  - Make sure PHP is in your PATH
+  - Or use full path like: C:\php\php.exe artisan serve
+
+
+Problem: Permission denied
+Solution:
+  - Run Command Prompt as Administrator
+  - Right-click cmd → "Run as administrator"
+
+
+Problem: Installation takes too long
+Solution:
+  - This is normal, Composer can take 2-5 minutes
+  - Wait patiently, don't close the window
+  - You'll see progress messages
+
+
+Problem: "Your requirements could not be resolved"
+Solution:
+  - Make sure you have internet connection
+  - Run: composer update
+  - Then try: composer require barryvdh/laravel-dompdf again
+
+═══════════════════════════════════════════════════════
+
+VERIFY INSTALLATION:
+--------------------
+
+After installation, verify the package is installed:
+
+cd "d:\ticket stadium online\fresh-backend"
+composer show barryvdh/laravel-dompdf
+
+You should see package information like:
+name     : barryvdh/laravel-dompdf
+versions : * v2.x.x
+type     : library
+...
+
+═══════════════════════════════════════════════════════
+
+WHAT GETS INSTALLED:
+--------------------
+
+The command installs these packages:
+- barryvdh/laravel-dompdf (main package)
+- dompdf/dompdf (PDF generation engine)
+- phenx/php-font-lib (font handling)
+- phenx/php-svg-lib (SVG support)
+- sabberworm/php-css-parser (CSS parsing)
+
+Total download size: ~5-10 MB
+Installation time: 2-5 minutes
+
+═══════════════════════════════════════════════════════
+
+AFTER SUCCESSFUL INSTALLATION:
+------------------------------
+
+The error "Class Pdf not found" will be GONE!
+
+You can now:
+✅ Download tickets as PDF from My Bookings
+✅ Generate professional PDF tickets
+✅ View ticket PDFs in browser
+✅ Print tickets
+
+═══════════════════════════════════════════════════════
+
+NEED HELP?
+----------
+
+If installation fails:
+
+1. Check composer.json exists in fresh-backend folder
+2. Make sure you have write permissions
+3. Try running as Administrator
+4. Check internet connection
+5. Delete vendor folder and run: composer install
+
+═══════════════════════════════════════════════════════
+
+QUICK REFERENCE:
+----------------
+
+Installation command:
+composer require barryvdh/laravel-dompdf
+
+Clear cache:
+php artisan config:clear
+php artisan cache:clear
+php artisan view:clear
+
+Restart server:
+php artisan serve
+
+Test URL:
+http://localhost:5173/my-bookings
+
+═══════════════════════════════════════════════════════
+
+STATUS AFTER INSTALLATION:
+✅ Package installed
+✅ Cache cleared
+✅ Server restarted
+✅ PDF download works!
+
+═══════════════════════════════════════════════════════

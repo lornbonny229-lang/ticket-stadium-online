@@ -12,10 +12,12 @@ import {
   FiX,
   FiLogOut,
   FiSun,
-  FiMoon
+  FiMoon,
+  FiSettings
 } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
+import NotificationBell from '../components/shared/NotificationBell';
 
 const AdminLayout = ({ children }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -34,32 +36,37 @@ const AdminLayout = ({ children }) => {
 
   const navItems = [
     { path: '/admin', icon: FiHome, label: 'Dashboard', exact: true },
+    { path: '/admin/homepage-sections', icon: FiGrid, label: 'Homepage Sections' },
+    { path: '/admin/homepage-items', icon: FiBarChart2, label: 'Homepage Items' },
+    { path: '/admin/hero-banners', icon: FiGrid, label: 'Hero Banners' },
+    { path: '/admin/promotional-offers', icon: FiBarChart2, label: 'Promo Offers' },
     { path: '/admin/stadiums', icon: FiMapPin, label: 'Stadiums' },
     { path: '/admin/events', icon: FiCalendar, label: 'Events' },
     { path: '/admin/seats', icon: FiGrid, label: 'Seats' },
     { path: '/admin/bookings', icon: FiShoppingBag, label: 'Bookings' },
     { path: '/admin/users', icon: FiUsers, label: 'Users' },
-    { path: '/admin/reports', icon: FiBarChart2, label: 'Reports' }
+    { path: '/admin/reports', icon: FiBarChart2, label: 'Reports' },
+    { path: '/admin/settings', icon: FiSettings, label: 'Settings' }
   ];
 
   return (
-    <div className="flex h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="flex h-screen bg-[#f6f8f7] dark:bg-gray-950">
       {/* Sidebar */}
       <aside 
         className={`${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        } fixed lg:static inset-y-0 left-0 z-50 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transition-transform duration-300 ease-in-out`}
+        } fixed lg:static inset-y-0 left-0 z-50 w-64 border-r border-emerald-950 bg-gray-950 text-gray-100 transition-transform duration-300 ease-in-out`}
       >
         <div className="flex flex-col h-full">
           {/* Logo */}
-          <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
-            <div className="flex items-center gap-2 text-xl font-bold text-blue-600 dark:text-blue-400">
-              <FiMapPin size={24} />
-              <span>Admin Panel</span>
+          <div className="flex items-center justify-between border-b border-white/10 p-5">
+            <div className="flex items-center gap-3 text-lg font-bold text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white"><FiMapPin size={20} /></span>
+              <span>Stadium<span className="text-emerald-400">Admin</span></span>
             </div>
             <button
               onClick={toggleSidebar}
-              className="lg:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-white/10 lg:hidden"
               aria-label="Close sidebar"
             >
               <FiX size={20} />
@@ -68,7 +75,7 @@ const AdminLayout = ({ children }) => {
 
           {/* Navigation */}
           <nav className="flex-1 p-4 overflow-y-auto">
-            <ul className="space-y-2">
+            <ul className="space-y-1.5">
               {navItems.map((item) => (
                 <li key={item.path}>
                   <NavLink
@@ -77,8 +84,8 @@ const AdminLayout = ({ children }) => {
                     className={({ isActive }) =>
                       `flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                         isActive
-                          ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 font-semibold'
-                          : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                          ? 'bg-emerald-500/15 text-emerald-300 font-semibold shadow-sm ring-1 ring-inset ring-emerald-400/15'
+                            : 'text-gray-400 hover:bg-white/[0.06] hover:text-white'
                       }`
                     }
                   >
@@ -91,14 +98,22 @@ const AdminLayout = ({ children }) => {
           </nav>
 
           {/* User Info */}
-          <div className="p-4 border-t border-gray-200 dark:border-gray-700">
-            <div className="mb-3 pb-3 border-b border-gray-200 dark:border-gray-700">
-              <p className="text-sm text-gray-600 dark:text-gray-400">Logged in as</p>
-              <p className="font-semibold text-gray-900 dark:text-gray-100">{user?.name}</p>
+          <div className="border-t border-white/10 p-4">
+            {/* Back to Homepage Button */}
+            <button
+              onClick={() => window.open('/', '_blank')}
+              className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-gray-950 transition-colors hover:bg-emerald-400"
+            >
+              🌐 View Website
+            </button>
+            
+            <div className="mb-3 border-b border-white/10 pb-3">
+              <p className="text-sm text-gray-500">Logged in as</p>
+              <p className="font-semibold text-white">{user?.name}</p>
             </div>
             <button
               onClick={handleLogout}
-              className="flex items-center gap-2 w-full px-4 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+              className="flex w-full items-center gap-2 rounded-xl px-4 py-2.5 text-red-300 transition-colors hover:bg-red-500/10"
             >
               <FiLogOut size={18} />
               <span>Logout</span>
@@ -110,11 +125,11 @@ const AdminLayout = ({ children }) => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Header */}
-        <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4">
+        <header className="border-b border-gray-200 bg-white/90 px-6 py-4 backdrop-blur dark:border-gray-800 dark:bg-gray-900/90">
           <div className="flex items-center justify-between">
             <button
               onClick={toggleSidebar}
-              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors lg:hidden"
+              className="rounded-xl p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800 lg:hidden"
               aria-label="Toggle sidebar"
             >
               <FiMenu size={24} />
@@ -123,9 +138,12 @@ const AdminLayout = ({ children }) => {
             <div className="flex-1 lg:flex-none"></div>
 
             <div className="flex items-center gap-4">
+              {/* Notification Bell */}
+              <NotificationBell />
+              
               <button
                 onClick={toggleTheme}
-                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                className="rounded-xl p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
                 aria-label="Toggle theme"
               >
                 {isDark ? <FiSun size={20} /> : <FiMoon size={20} />}

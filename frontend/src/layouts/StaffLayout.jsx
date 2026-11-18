@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
+import NotificationBell from '../components/shared/NotificationBell';
 import { 
   FiHome, 
   FiCalendar, 
@@ -36,9 +37,9 @@ const StaffLayout = ({ children }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-[#f6f8f7] dark:bg-gray-950">
       {/* Top Navigation */}
-      <nav className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 fixed w-full z-30 top-0">
+      <nav className="fixed top-0 z-30 w-full border-b border-gray-200 bg-white/95 backdrop-blur-xl dark:border-gray-800 dark:bg-gray-950/95">
         <div className="px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             {/* Logo & Menu Toggle */}
@@ -50,14 +51,17 @@ const StaffLayout = ({ children }) => {
                 {sidebarOpen ? <FiX size={24} /> : <FiMenu size={24} />}
               </button>
               <div className="flex items-center ml-4 lg:ml-0">
-                <span className="text-xl font-bold bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">
-                  Staff Panel
+                <span className="text-lg font-extrabold tracking-tight text-gray-950 dark:text-white">
+                  Stadium<span className="text-emerald-600 dark:text-emerald-400"> Staff</span>
                 </span>
               </div>
             </div>
 
             {/* Right side */}
             <div className="flex items-center gap-4">
+              {/* Notification Bell */}
+              <NotificationBell />
+              
               {/* Theme Toggle */}
               <button
                 onClick={toggleTheme}
@@ -94,11 +98,11 @@ const StaffLayout = ({ children }) => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-20 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-20 w-64 border-r border-emerald-950 bg-gray-950 text-gray-100 transform transition-transform duration-300 ease-in-out lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         } pt-16`}
       >
-        <nav className="p-4 space-y-2">
+        <nav className="space-y-1.5 p-4">
           {menuItems.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
@@ -110,8 +114,8 @@ const StaffLayout = ({ children }) => {
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${
                   isActive
-                    ? 'bg-green-50 dark:bg-green-900/20 text-green-600 dark:text-green-400'
-                    : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700'
+                    ? 'bg-emerald-500/15 text-emerald-300 shadow-sm ring-1 ring-inset ring-emerald-400/15'
+                    : 'text-gray-400 hover:bg-white/[0.06] hover:text-white'
                 }`}
               >
                 <Icon size={20} />

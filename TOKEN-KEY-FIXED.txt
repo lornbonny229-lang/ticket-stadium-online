@@ -1,0 +1,86 @@
+═══════════════════════════════════════════════════════
+  ✅ TOKEN KEY ERROR - FIXED!
+═══════════════════════════════════════════════════════
+
+PROBLEM: token=null in URL
+
+ROOT CAUSE: Wrong localStorage key!
+
+Frontend was looking for: 'token'
+But token is stored as: 'auth_token'
+
+═══════════════════════════════════════════════════════
+
+THE FIX:
+--------
+
+Changed in MyBookings.jsx:
+
+BEFORE (Wrong):
+const token = localStorage.getItem('token');  ❌
+
+AFTER (Correct):
+const token = localStorage.getItem('auth_token');  ✅
+
+═══════════════════════════════════════════════════════
+
+WHY THIS HAPPENED:
+------------------
+
+In AuthContext.jsx, the login function stores token as:
+localStorage.setItem('auth_token', authToken);
+
+So we must retrieve it the same way:
+localStorage.getItem('auth_token');
+
+═══════════════════════════════════════════════════════
+
+WHAT TO DO NOW:
+---------------
+
+The fix is already applied! Just reload your page:
+
+1. Go to http://localhost:5173
+2. Press F5 to reload (get updated JavaScript)
+3. Go to "My Bookings"
+4. Click "📥 View & Print Ticket"
+5. ✅ Should work now!
+
+No need to restart servers!
+Just refresh the browser page.
+
+═══════════════════════════════════════════════════════
+
+BEFORE vs AFTER:
+----------------
+
+BEFORE (Broken):
+URL: .../download-pdf?token=null  ❌
+Error: Unauthorized access
+
+AFTER (Fixed):
+URL: .../download-pdf?token=1|abc123...  ✅
+Success: Ticket view opens!
+
+═══════════════════════════════════════════════════════
+
+ALL ERRORS FIXED:
+-----------------
+
+✅ Error 1: Class "Pdf" not found
+   Fixed: Using browser Print to PDF
+
+✅ Error 2: token=null
+   Fixed: Using correct localStorage key 'auth_token'
+
+✅ Error 3: Route [login] not defined
+   Fixed: Moved route outside auth middleware
+
+═══════════════════════════════════════════════════════
+
+STATUS: ✅ READY TO TEST
+
+Just refresh your browser and try again!
+Press F5 on the My Bookings page.
+
+═══════════════════════════════════════════════════════

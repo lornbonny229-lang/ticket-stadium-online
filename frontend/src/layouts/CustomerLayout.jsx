@@ -8,9 +8,9 @@ import Footer from './Footer';
  */
 const CustomerLayout = ({ children }) => {
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="flex min-h-screen flex-col bg-[#f6f8f7] dark:bg-gray-950">
       <Header />
-      <main className="flex-1 container mx-auto px-4 py-8">
+      <main className="container mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:py-10">
         {children}
       </main>
       <Footer />

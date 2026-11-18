@@ -1,254 +1,261 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
+import { useNotifications } from '../../contexts/NotificationContext';
 import CustomerLayout from '../../layouts/CustomerLayout';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
-import Alert from '../../components/shared/Alert';
-import { useBooking } from '../../contexts/BookingContext';
-import { useAuth } from '../../contexts/AuthContext';
-import { createBooking } from '../../services/bookingService';
-import { formatCurrency } from '../../utils/formatCurrency';
-import { formatDate, formatTime } from '../../utils/formatDate';
-import { IoPersonOutline, IoMailOutline, IoCallOutline, IoTicketOutline } from 'react-icons/io5';
+import toast from 'react-hot-toast';
+import api from '../../api/axios';
 
-/**
- * Checkout page - Booking summary and confirmation
- */
 const Checkout = () => {
+  const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { selectedSeats, currentEvent, totalAmount, clearBooking } = useBooking();
+  const { addNotification } = useNotifications();
   
-  const [loading, setLoading] = useState(false);
-  const [alert, setAlert] = useState(null);
+  const { event, selectedSeats, totalAmount } = location.state || {};
+  
+  const [paymentMethod, setPaymentMethod] = useState('');
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [processing, setProcessing] = useState(false);
 
-  // Redirect if no seats selected
-  if (!selectedSeats || selectedSeats.length === 0 || !currentEvent) {
-    return (
-      <CustomerLayout>
-        <div className="text-center py-20">
-          <p className="text-gray-600 dark:text-gray-400 text-lg mb-4">
-            No seats selected. Please select seats first.
-          </p>
-          <button 
-            onClick={() => navigate('/events')}
-            className="btn-primary"
-          >
-            Browse Events
-          </button>
-        </div>
-      </CustomerLayout>
-    );
+  // Redirect if no booking state was passed
+  useEffect(() => {
+    if (!event || !selectedSeats) {
+      navigate('/events');
+    }
+  }, [event, selectedSeats, navigate]);
+
+  if (!event || !selectedSeats) {
+    return null;
   }
 
+  const serviceFee = totalAmount * 0.05;
+  const tax = totalAmount * 0.03;
+  const finalTotal = totalAmount + serviceFee + tax;
+
+  const paymentMethods = [
+    { id: 'KHQR', name: 'KHQR', icon: '📱' },
+    { id: 'ABA_PAY', name: 'ABA Pay', icon: '🏦' },
+    { id: 'WING', name: 'Wing', icon: '💸' },
+    { id: 'CREDIT_CARD', name: 'Credit Card', icon: '💳' },
+  ];
+
   const handleConfirmBooking = async () => {
-    setLoading(true);
-    setAlert(null);
+    if (!paymentMethod) {
+      toast.error('Please select a payment method');
+      return;
+    }
     
-    const bookingData = {
-      event_id: currentEvent.id,
-      seat_ids: selectedSeats.map(seat => seat.id),
-      total_amount: totalAmount
-    };
+    if (!agreedToTerms) {
+      toast.error('Please agree to terms and conditions');
+      return;
+    }
+
+    setProcessing(true);
     
-    const { data, error } = await createBooking(bookingData);
-    
-    setLoading(false);
-    
-    if (error) {
-      setAlert({ type: 'error', message: error });
-    } else {
-      const bookingId = data?.data?.id || data?.id;
-      setAlert({ type: 'success', message: 'Booking created successfully! Redirecting to payment...' });
+    try {
+      // Step 1: Create booking
+      const bookingResponse = await api.post('/bookings', {
+        event_id: event.id,
+        seat_ids: selectedSeats.map(s => s.id)
+      });
       
-      setTimeout(() => {
-        navigate(`/payment/${bookingId}`);
-      }, 1500);
+      const booking = bookingResponse.data.data;
+      
+      // Step 2: Process payment
+      const paymentResponse = await api.post('/payments/process', {
+        booking_id: booking.id,
+        payment_method: paymentMethod
+      });
+      
+      toast.success('Booking confirmed!');
+      
+      // Add notification
+      addNotification({
+        title: '🎉 Booking Confirmed!',
+        message: `Your booking for ${event.title} has been confirmed. Booking ID: ${booking.booking_number}`,
+        icon: '🎫',
+        link: `/my-bookings/${booking.id}`
+      });
+      
+      navigate('/booking-success', {
+        state: { booking: paymentResponse.data.data.booking }
+      });
+      
+    } catch (error) {
+      console.error('Booking error:', error);
+      toast.error(error.response?.data?.message || 'Booking failed. Please try again.');
+    } finally {
+      setProcessing(false);
     }
   };
 
   return (
     <CustomerLayout>
-      {/* Page Header */}
-      <div className="mb-6">
-        <button 
-          onClick={() => navigate(`/events/${currentEvent.id}/seats`)}
-          className="text-blue-600 hover:text-blue-700 mb-4"
-        >
-          ← Back to Seat Selection
-        </button>
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-          Checkout
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Review your booking details
-        </p>
-      </div>
+      <div className="max-w-4xl mx-auto space-y-6">
+        <h1 className="text-3xl font-bold">Checkout</h1>
 
-      {/* Alert */}
-      {alert && (
-        <div className="mb-6">
-          <Alert type={alert.type} message={alert.message} onClose={() => setAlert(null)} />
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Booking Details */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Event Information */}
-          <div className="card">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
-              Event Information
-            </h2>
-            <div className="space-y-3">
-              <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Event Name</p>
-                <p className="font-semibold text-gray-900 dark:text-white text-lg">
-                  {currentEvent.event_name}
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Date</p>
-                  <p className="font-semibold text-gray-900 dark:text-white">
-                    {formatDate(currentEvent.event_date)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Time</p>
-                  <p className="font-semibold text-gray-900 dark:text-white">
-                    {formatTime(currentEvent.start_time)}
-                  </p>
-                </div>
-              </div>
-              <div>
-                <p className="text-sm text-gray-600 dark:text-gray-400">Venue</p>
-                <p className="font-semibold text-gray-900 dark:text-white">
-                  {currentEvent.stadium?.stadium_name || 'N/A'}
-                </p>
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {currentEvent.stadium?.location || ''}
-                </p>
-              </div>
+        {/* Progress Indicator */}
+        <div className="card">
+          <div className="flex items-center justify-between text-sm">
+            <div className="flex flex-col items-center">
+              <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center text-white font-bold">✓</div>
+              <span className="mt-2">Event</span>
             </div>
-          </div>
-
-          {/* Customer Information */}
-          <div className="card">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
-              Customer Information
-            </h2>
-            <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <IoPersonOutline size={20} className="text-gray-600 dark:text-gray-400" />
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Full Name</p>
-                  <p className="font-semibold text-gray-900 dark:text-white">{user?.name}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <IoMailOutline size={20} className="text-gray-600 dark:text-gray-400" />
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Email</p>
-                  <p className="font-semibold text-gray-900 dark:text-white">{user?.email}</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <IoCallOutline size={20} className="text-gray-600 dark:text-gray-400" />
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-400">Phone</p>
-                  <p className="font-semibold text-gray-900 dark:text-white">{user?.phone}</p>
-                </div>
-              </div>
+            <div className="flex-1 h-1 bg-green-500 mx-2"></div>
+            <div className="flex flex-col items-center">
+              <div className="w-8 h-8 bg-green-500 rounded-full flex items-center justify-center text-white font-bold">✓</div>
+              <span className="mt-2">Seats</span>
             </div>
-          </div>
-
-          {/* Selected Seats */}
-          <div className="card">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
-              Selected Seats ({selectedSeats.length})
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {selectedSeats.map(seat => (
-                <div 
-                  key={seat.id}
-                  className="p-3 bg-blue-50 dark:bg-blue-900/30 rounded-lg border border-blue-200 dark:border-blue-800"
-                >
-                  <div className="flex items-center gap-2 mb-1">
-                    <IoTicketOutline size={16} className="text-blue-600" />
-                    <p className="font-bold text-gray-900 dark:text-white">
-                      {seat.seat_number}
-                    </p>
-                  </div>
-                  <p className="text-xs text-gray-600 dark:text-gray-400">
-                    {seat.section}
-                  </p>
-                  <p className="text-xs text-gray-600 dark:text-gray-400">
-                    {seat.seat_type}
-                  </p>
-                  <p className="text-sm font-semibold text-blue-600 mt-1">
-                    {formatCurrency(seat.price)}
-                  </p>
-                </div>
-              ))}
+            <div className="flex-1 h-1 bg-blue-500 mx-2"></div>
+            <div className="flex flex-col items-center">
+              <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold">3</div>
+              <span className="mt-2">Payment</span>
+            </div>
+            <div className="flex-1 h-1 bg-gray-300 mx-2"></div>
+            <div className="flex flex-col items-center">
+              <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center text-white font-bold">4</div>
+              <span className="mt-2">Ticket</span>
             </div>
           </div>
         </div>
 
-        {/* Order Summary */}
-        <div className="lg:col-span-1">
-          <div className="card sticky top-4">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
-              Order Summary
-            </h2>
-
-            <div className="space-y-3 mb-4">
-              <div className="flex justify-between">
-                <span className="text-gray-600 dark:text-gray-400">Number of Seats:</span>
-                <span className="font-semibold text-gray-900 dark:text-white">
-                  {selectedSeats.length}
-                </span>
-              </div>
-              
-              <div className="flex justify-between">
-                <span className="text-gray-600 dark:text-gray-400">Subtotal:</span>
-                <span className="font-semibold text-gray-900 dark:text-white">
-                  {formatCurrency(totalAmount)}
-                </span>
-              </div>
-              
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">Service Fee:</span>
-                <span className="font-semibold text-gray-900 dark:text-white">
-                  {formatCurrency(0)}
-                </span>
-              </div>
+        {/* Event Info */}
+        <div className="card">
+          <h2 className="text-xl font-semibold mb-4">Event Details</h2>
+          <div className="flex gap-4">
+            {event.event_image && (
+              <img src={event.event_image} alt={event.event_name} 
+                   className="w-32 h-32 object-cover rounded" />
+            )}
+            <div>
+              <h3 className="font-bold text-lg">{event.event_name}</h3>
+              <p className="text-gray-600 dark:text-gray-400">{event.stadium?.stadium_name}</p>
+              <p className="text-sm text-gray-500">
+                {new Date(event.event_date).toLocaleDateString()} at {event.start_time}
+              </p>
             </div>
+          </div>
+        </div>
 
-            <div className="border-t border-gray-200 dark:border-gray-700 pt-4 mb-6">
-              <div className="flex justify-between items-center">
-                <span className="text-lg font-bold text-gray-900 dark:text-white">Total:</span>
-                <span className="text-2xl font-bold text-blue-600">
-                  {formatCurrency(totalAmount)}
-                </span>
-              </div>
+        {/* Selected Seats */}
+        <div className="card">
+          <h2 className="text-xl font-semibold mb-4">Selected Seats</h2>
+          <div className="space-y-2">
+            {selectedSeats.map(seat => {
+              const price = seat.seat_type === 'VIP' ? event.ticket_price * 2 : event.ticket_price;
+              return (
+                <div key={seat.id} className="flex justify-between py-2 border-b dark:border-gray-700">
+                  <span>{seat.section}-{seat.seat_number} ({seat.seat_type})</span>
+                  <span className="font-semibold">${parseFloat(price).toFixed(2)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Booking Summary */}
+        <div className="card bg-gray-50 dark:bg-gray-800">
+          <h2 className="text-xl font-semibold mb-4">Booking Summary</h2>
+          <div className="space-y-2">
+            <div className="flex justify-between">
+              <span>Subtotal ({selectedSeats.length} seats)</span>
+              <span>${totalAmount.toFixed(2)}</span>
             </div>
+            <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
+              <span>Service Fee (5%)</span>
+              <span>${serviceFee.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-sm text-gray-600 dark:text-gray-400">
+              <span>Tax (3%)</span>
+              <span>${tax.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between font-bold text-lg pt-2 border-t dark:border-gray-700">
+              <span>Total Amount</span>
+              <span>${finalTotal.toFixed(2)}</span>
+            </div>
+          </div>
+        </div>
 
-            {/* Confirm Button */}
-            <button
-              onClick={handleConfirmBooking}
-              disabled={loading}
-              className="btn-primary w-full text-lg py-3 mb-3"
+        {/* Customer Information */}
+        <div className="card">
+          <h2 className="text-xl font-semibold mb-4">Customer Information</h2>
+          <div className="space-y-2">
+            <p><strong>Name:</strong> {user?.name}</p>
+            <p><strong>Email:</strong> {user?.email}</p>
+            <p><strong>Phone:</strong> {user?.phone || 'Not provided'}</p>
+          </div>
+        </div>
+
+        {/* Payment Method */}
+        <div className="card">
+          <h2 className="text-xl font-semibold mb-4">Payment Method</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {paymentMethods.map(method => (
+              <button
+                key={method.id}
+                onClick={() => setPaymentMethod(method.id)}
+                className={`p-4 rounded-lg border-2 transition-all ${
+                  paymentMethod === method.id
+                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30'
+                    : 'border-gray-300 dark:border-gray-600 hover:border-blue-300'
+                }`}
+              >
+                <div className="text-3xl mb-2">{method.icon}</div>
+                <div className="font-semibold text-sm">{method.name}</div>
+              </button>
+            ))}
+          </div>
+          
+          {paymentMethod && (
+            <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/30 rounded">
+              <p className="text-sm text-center">
+                ✓ {paymentMethods.find(m => m.id === paymentMethod)?.name} selected
+              </p>
+              <p className="text-xs text-center mt-2 text-gray-600 dark:text-gray-400">
+                Payment will be processed automatically after confirmation
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Terms & Confirm */}
+        <div className="card">
+          <label className="flex items-start gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={agreedToTerms}
+              onChange={(e) => setAgreedToTerms(e.target.checked)}
+              className="mt-1"
+            />
+            <span className="text-sm">
+              I agree to the Terms and Conditions and understand that this booking is non-refundable
+            </span>
+          </label>
+
+          <div className="flex gap-4 mt-6">
+            <button 
+              onClick={() => navigate(-1)} 
+              className="btn-secondary flex-1"
+              disabled={processing}
             >
-              {loading ? (
-                <LoadingSpinner size="sm" />
+              ← Back
+            </button>
+            <button 
+              onClick={handleConfirmBooking}
+              disabled={processing}
+              className="btn-primary flex-1 flex items-center justify-center gap-2"
+            >
+              {processing ? (
+                <>
+                  <LoadingSpinner size="sm" />
+                  Processing...
+                </>
               ) : (
                 'Confirm Booking'
               )}
             </button>
-
-            <p className="text-xs text-gray-600 dark:text-gray-400 text-center">
-              By confirming, you agree to our terms and conditions
-            </p>
           </div>
         </div>
       </div>

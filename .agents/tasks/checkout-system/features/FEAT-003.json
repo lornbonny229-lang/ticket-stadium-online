@@ -1,0 +1,41 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Enhance frontend checkout flow to display complete booking summary with service fee and tax, improve Checkout.jsx and Payment.jsx to show all fields per requirements, ensure SeatSelection.jsx navigates correctly, fix any missing BookingSuccess component, and update MyBookings.jsx to display booking_number. All pages exist but need enhancement to match the detailed spec: event info section, selected seats with prices, booking summary with subtotal/service_fee/tax/total, customer info autofill, payment method selection with simulated QR, terms checkbox, success page with booking number and ticket code.",
+  "status": "pending",
+  "steps": [
+    "1. Update Checkout.jsx: Display event information (image, name, stadium, date, time). List selected seats with seat numbers and prices. Show booking summary: Ticket Subtotal (sum of seat prices), Service Fee (calculated as 5% of subtotal on frontend for preview), Tax (3% of subtotal), Total Amount. Customer info form pre-filled from auth context user (name, email, phone). Payment method radio buttons (ABA Pay, KHQR, Wing, ACLEDA, Visa/MasterCard). Terms checkbox. 'Confirm Booking' button creates booking via POST /api/bookings, then navigates to /payment/{bookingId}.",
+    "2. Update Payment.jsx: Show booking summary again (event, seats, total). Display selected payment method. Show simulated QR code image (can use a placeholder image or generate with qrcode.react containing booking ID). 'Confirm Payment' button calls POST /api/payments/process with booking_id and payment_method. On success, navigate to /booking-success/{bookingId}.",
+    "3. Create BookingSuccess.jsx component (check if it exists; it's not in the file list). Display success message with checkmark icon. Show Booking Number (from booking.booking_number), Ticket Code (from ticket.ticket_code), Payment Status (Paid). Buttons: 'Download PDF Ticket' (calls GET /api/tickets/{bookingId}/download and triggers browser download), 'View Ticket' (navigate to /tickets), 'Go To My Bookings' (navigate to /bookings).",
+    "4. Update App.jsx to add route for /booking-success/:bookingId protected route rendering BookingSuccess component.",
+    "5. Update BookingHistory.jsx to display booking.booking_number in the bookings list table.",
+    "6. Update Tickets.jsx to display ticket.ticket_code and booking.booking_number.",
+    "7. Verify SeatSelection.jsx navigates to /checkout with selected seats in context or location state. Check BookingContext to see if it stores selectedSeats.",
+    "8. Update bookingService.js if needed to handle new booking response shape with booking_number.",
+    "9. Update paymentService.js to accept payment_method parameter in processPayment function.",
+    "10. Test full flow: /events -> /events/{id} -> /events/{id}/seats (select seats) -> /checkout (fill form, select payment) -> /payment/{bookingId} (confirm payment) -> /booking-success/{bookingId} (download ticket) -> /bookings (see booking with booking_number)."
+  ],
+  "acceptance_criteria": [
+    "Checkout page displays event info, selected seats with prices, booking summary with subtotal/service_fee (5%)/tax (3%)/total, customer info autofilled, payment method selection, terms checkbox",
+    "Clicking 'Confirm Booking' creates booking and navigates to payment page",
+    "Payment page shows QR code simulation and 'Confirm Payment' button",
+    "Clicking 'Confirm Payment' processes payment and navigates to success page",
+    "BookingSuccess page displays booking_number (BK-YYYY-####), ticket_code (STD-######), download/view ticket buttons",
+    "BookingHistory page shows booking_number for each booking",
+    "Tickets page shows ticket_code and booking_number"
+  ],
+  "verification": [
+    "Open http://localhost:5173, login as customer@stadium.com / password",
+    "Navigate to Events, select an event with available seats",
+    "Click on event, then 'Select Seats', choose 2-3 seats, click 'Proceed to Checkout'",
+    "Verify Checkout page shows event details, seat list with prices, booking summary with subtotal/service fee/tax/total, name/email/phone pre-filled",
+    "Select payment method, check terms box, click 'Confirm Booking' - should create booking and redirect to payment page",
+    "Verify Payment page shows booking summary, QR code, 'Confirm Payment' button",
+    "Click 'Confirm Payment' - should process payment and redirect to success page",
+    "Verify BookingSuccess shows BK-YYYY-#### and STD-###### codes, download button",
+    "Click 'Go To My Bookings' - verify bookings table shows booking_number column",
+    "Navigate to /tickets - verify tickets list shows ticket_code and booking_number"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

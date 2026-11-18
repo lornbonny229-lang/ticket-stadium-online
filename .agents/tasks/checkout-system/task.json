@@ -1,0 +1,11 @@
+{
+  "task_id": "checkout-system",
+  "task_description": "Implement complete checkout flow for stadium ticket booking: fix 4 critical bugs (logout 500, available-seats 404, EventForm events.find error, Events page infinite refresh), add missing backend features (booking_number, ticket_code, service_fee, tax calculations), enhance payment flow with proper totals, and ensure frontend checkout/payment/ticket pages work end-to-end",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003"
+  ],
+  "blocked_reason": null
+}

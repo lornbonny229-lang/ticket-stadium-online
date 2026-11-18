@@ -10,8 +10,13 @@ import { FiCalendar, FiMapPin, FiDollarSign } from 'react-icons/fi';
 const EventCard = ({ event }) => {
   const navigate = useNavigate();
 
-  const handleClick = () => {
+  const handleViewDetails = () => {
     navigate(`/events/${event.id}`);
+  };
+
+  const handleBookTickets = (e) => {
+    e.stopPropagation();
+    navigate(`/events/${event.id}/seats`);
   };
 
   const formatPrice = (price) => {
@@ -27,13 +32,14 @@ const EventCard = ({ event }) => {
   };
 
   const imageSrc = event.event_image || 'https://via.placeholder.com/400x300?text=Event+Image';
+  const isUpcoming = event.status === 'upcoming';
 
   return (
-    <div 
-      className="card-hover overflow-hidden"
-      onClick={handleClick}
-    >
-      <div className="relative h-48 overflow-hidden rounded-t-lg">
+    <div className="card-hover overflow-hidden !p-0">
+      <div 
+        className="relative h-52 cursor-pointer overflow-hidden"
+        onClick={handleViewDetails}
+      >
         <img 
           src={imageSrc} 
           alt={event.event_name}
@@ -42,17 +48,24 @@ const EventCard = ({ event }) => {
             e.target.src = 'https://via.placeholder.com/400x300?text=Event+Image';
           }}
         />
-        {event.status && event.status !== 'active' && (
-          <div className="absolute top-2 right-2 bg-red-500 text-white px-3 py-1 rounded-full text-sm font-semibold">
+        {event.status && (
+          <div className={`absolute top-2 right-2 px-3 py-1 rounded-full text-sm font-semibold ${
+            isUpcoming 
+              ? 'bg-green-500 text-white' 
+              : 'bg-gray-500 text-white'
+          }`}>
             {event.status.toUpperCase()}
           </div>
         )}
       </div>
       <div className="p-4">
-        <h3 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-3 line-clamp-1">
+        <h3 
+          className="mb-3 line-clamp-1 cursor-pointer text-xl font-bold text-gray-900 hover:text-emerald-700 dark:text-gray-100 dark:hover:text-emerald-400"
+          onClick={handleViewDetails}
+        >
           {event.event_name}
         </h3>
-        <div className="space-y-2">
+        <div className="space-y-2 mb-4">
           <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400">
             <FiCalendar className="flex-shrink-0" size={16} />
             <span className="text-sm">{formatDate(event.event_date)}</span>
@@ -65,11 +78,36 @@ const EventCard = ({ event }) => {
               </span>
             </div>
           )}
-          <div className="flex items-center gap-2 text-blue-600 dark:text-blue-400 font-semibold">
+          <div className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-400">
             <FiDollarSign className="flex-shrink-0" size={16} />
             <span>{formatPrice(event.ticket_price)}</span>
           </div>
         </div>
+        
+        {/* Action Buttons */}
+        {isUpcoming ? (
+          <div className="flex gap-2">
+            <button 
+              onClick={handleViewDetails}
+              className="btn-secondary flex-1 flex items-center justify-center gap-2"
+            >
+              👁️ View
+            </button>
+            <button 
+              onClick={handleBookTickets}
+              className="btn-primary flex-1 flex items-center justify-center gap-2"
+            >
+              🎫 Book
+            </button>
+          </div>
+        ) : (
+          <button 
+            onClick={handleViewDetails}
+            className="btn-secondary w-full"
+          >
+            View Details
+          </button>
+        )}
       </div>
     </div>
   );

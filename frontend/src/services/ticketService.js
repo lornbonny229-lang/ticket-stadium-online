@@ -34,7 +34,7 @@ export const getTicketByBookingId = async (bookingId) => {
  */
 export const downloadTicket = async (bookingId) => {
   try {
-    const response = await api.get(`/tickets/${bookingId}/download`, {
+    const response = await api.get(`/tickets/${bookingId}/download-pdf`, {
       responseType: 'blob'
     });
     return { data: response.data, error: null };

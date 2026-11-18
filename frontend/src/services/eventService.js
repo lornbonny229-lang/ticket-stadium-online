@@ -54,29 +54,3 @@ export const getStadiumById = async (id) => {
     return { data: null, error: handleApiError(error) };
   }
 };
-
-/**
- * Get featured/upcoming events
- * @returns {Promise<{data: object|null, error: string|null}>}
- */
-export const getFeaturedEvents = async () => {
-  try {
-    const response = await api.get('/events/featured');
-    return { data: response.data, error: null };
-  } catch (error) {
-    return { data: null, error: handleApiError(error) };
-  }
-};
-
-/**
- * Get event categories
- * @returns {Promise<{data: object|null, error: string|null}>}
- */
-export const getEventCategories = async () => {
-  try {
-    const response = await api.get('/events/categories');
-    return { data: response.data, error: null };
-  } catch (error) {
-    return { data: null, error: handleApiError(error) };
-  }
-};

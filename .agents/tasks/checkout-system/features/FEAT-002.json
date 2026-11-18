@@ -1,0 +1,29 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Enhance backend booking and payment flow with proper calculations and codes. Add booking_number (BK-YYYY-####), ticket_code (STD-######), service_fee (5% of subtotal), tax (3% of subtotal). Payments table already has payment_method, amount, payment_status. Bookings table has total_amount. Tickets table has qr_code, ticket_code. Need to add service_fee and tax_amount columns to payments table, add booking_number to bookings table, calculate totals correctly in BookingController and PaymentController.",
+  "status": "completed",
+  "steps": [
+    "1. Create migration 2024_01_02_000001_add_booking_number_to_bookings.php: add string column 'booking_number' (50 chars, unique, nullable at first then update existing records and make not null) to bookings table.",
+    "2. Create migration 2024_01_02_000002_add_fees_to_payments.php: add decimal columns 'service_fee' (10,2, default 0) and 'tax_amount' (10,2, default 0) to payments table.",
+    "3. Update BookingController::store to generate booking_number after creating booking: booking_number = 'BK-' . date('Y') . '-' . str_pad($booking->id, 4, '0', STR_PAD_LEFT). Then update the booking with this number. Current code creates booking with total_amount = sum of ticket prices. Keep this, service_fee and tax are added at payment time.",
+    "4. Update PaymentController::process to calculate service_fee = round(booking->total_amount * 0.05, 2), tax_amount = round(booking->total_amount * 0.03, 2), and final amount = booking->total_amount + service_fee + tax_amount. Store service_fee and tax_amount in payment record. Update ticket_code generation to use 'STD-' prefix (already does 'TKT-', change to 'STD-').",
+    "5. Update Booking model $fillable to include 'booking_number'. Update Payment model $fillable to include 'service_fee', 'tax_amount'.",
+    "6. Run migrations: cd fresh-backend && php artisan migrate. If migration fails because existing bookings lack booking_number, add a step in the migration to generate booking_numbers for existing records before making the column non-nullable."
+  ],
+  "acceptance_criteria": [
+    "Fresh bookings have booking_number in format BK-2026-0001, BK-2026-0002, etc",
+    "Payment records store service_fee (5% of booking total) and tax_amount (3% of booking total)",
+    "Payment amount field equals booking total_amount + service_fee + tax_amount",
+    "Tickets have ticket_code starting with STD- not TKT-",
+    "GET /api/bookings returns bookings with booking_number, payment with service_fee and tax_amount"
+  ],
+  "verification": [
+    "cd fresh-backend && php artisan migrate (should succeed without errors)",
+    "Open Postman or use curl to POST /api/bookings with valid event_id and seat_ids, then POST /api/payments/process with that booking_id",
+    "GET /api/bookings/{id} and verify response has booking_number, payment.service_fee, payment.tax_amount, payment.amount = total + fees",
+    "GET /api/tickets/{bookingId} and verify ticket_code starts with STD-"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

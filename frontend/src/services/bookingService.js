@@ -55,30 +55,3 @@ export const cancelBooking = async (id) => {
     return { data: null, error: handleApiError(error) };
   }
 };
-
-/**
- * Confirm a booking (after payment)
- * @param {number} id - Booking ID
- * @returns {Promise<{data: object|null, error: string|null}>}
- */
-export const confirmBooking = async (id) => {
-  try {
-    const response = await api.put(`/bookings/${id}/confirm`);
-    return { data: response.data, error: null };
-  } catch (error) {
-    return { data: null, error: handleApiError(error) };
-  }
-};
-
-/**
- * Get booking statistics for user
- * @returns {Promise<{data: object|null, error: string|null}>}
- */
-export const getBookingStats = async () => {
-  try {
-    const response = await api.get('/bookings/stats');
-    return { data: response.data, error: null };
-  } catch (error) {
-    return { data: null, error: handleApiError(error) };
-  }
-};

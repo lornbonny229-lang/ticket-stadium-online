@@ -16,11 +16,29 @@ use App\Http\Controllers\Api\Admin\SeatController as AdminSeatController;
 use App\Http\Controllers\Api\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Api\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Api\Admin\ReportController;
+use App\Http\Controllers\Api\HeroBannerController;
+use App\Http\Controllers\Api\PromotionalOfferController;
+use App\Http\Controllers\Api\Admin\HeroBannerController as AdminHeroBannerController;
+use App\Http\Controllers\Api\Admin\PromotionalOfferController as AdminPromotionalOfferController;
 
 // Public routes
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
+
+// Public Homepage Content
+Route::get('/hero-banners', [HeroBannerController::class, 'index']);
+Route::get('/promotional-offers', [PromotionalOfferController::class, 'index']);
+
+// New Homepage CMS Content
+Route::get('/homepage/sections', [\App\Http\Controllers\Api\HomepageContentController::class, 'getSections']);
+Route::get('/homepage/sections/{key}', [\App\Http\Controllers\Api\HomepageContentController::class, 'getSectionByKey']);
+Route::get('/homepage/items/{type}', [\App\Http\Controllers\Api\HomepageContentController::class, 'getItemsByType']);
+Route::get('/homepage/content', [\App\Http\Controllers\Api\HomepageContentController::class, 'getAllContent']);
+
+// Site Settings (Public)
+Route::get('/settings', [\App\Http\Controllers\Api\SiteSettingPublicController::class, 'getSettings']);
+Route::get('/settings/{key}', [\App\Http\Controllers\Api\SiteSettingPublicController::class, 'getSetting']);
 
 Route::get('/events', [EventController::class, 'index'])->middleware('throttle:1000,1'); // 1000 requests per minute
 Route::get('/events/{id}', [EventController::class, 'show'])->middleware('throttle:1000,1');
@@ -31,6 +49,9 @@ Route::get('/stadiums/{id}', [StadiumController::class, 'show'])->middleware('th
 
 Route::get('/stadiums/{stadiumId}/seats', [SeatController::class, 'index']);
 Route::post('/seats/check-availability', [SeatController::class, 'checkAvailability']);
+
+// Public PDF View (handles its own authentication)
+Route::get('/tickets/{bookingId}/download-pdf', [TicketController::class, 'downloadPdf']);
 
 // Authenticated routes
 Route::middleware('auth:sanctum')->group(function () {
@@ -52,7 +73,11 @@ Route::middleware('auth:sanctum')->group(function () {
     // Tickets
     Route::get('/tickets', [TicketController::class, 'index']);
     Route::get('/tickets/{bookingId}', [TicketController::class, 'show']);
-    Route::get('/tickets/{bookingId}/download', [TicketController::class, 'download']);
+    Route::get('/tickets/booking/{bookingId}', [TicketController::class, 'show']);
+    Route::get('/tickets/{bookingId}/view-pdf', [TicketController::class, 'viewPdf']);
+    Route::post('/tickets/verify', [TicketController::class, 'verify']);
+    Route::get('/tickets/code/{ticketCode}', [TicketController::class, 'getByCode']);
+    Route::post('/tickets/{bookingId}/resend', [TicketController::class, 'resendEmail']);
 });
 
 // Admin routes
@@ -97,6 +122,42 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     // Reports
     Route::get('/reports/daily', [ReportController::class, 'daily']);
     Route::get('/reports/monthly', [ReportController::class, 'monthly']);
-    Route::get('/reports/events', [ReportController::class, 'eventPerformance']);
+    Route::get('/reports/event', [ReportController::class, 'eventPerformance']);
     Route::get('/reports/export', [ReportController::class, 'export']);
+    
+    // Homepage Content Management
+    Route::get('/hero-banners', [AdminHeroBannerController::class, 'index']);
+    Route::post('/hero-banners', [AdminHeroBannerController::class, 'store']);
+    Route::get('/hero-banners/{id}', [AdminHeroBannerController::class, 'show']);
+    Route::post('/hero-banners/{id}', [AdminHeroBannerController::class, 'update']);
+    Route::delete('/hero-banners/{id}', [AdminHeroBannerController::class, 'destroy']);
+    Route::put('/hero-banners/{id}/toggle-active', [AdminHeroBannerController::class, 'toggleActive']);
+    
+    Route::get('/promotional-offers', [AdminPromotionalOfferController::class, 'index']);
+    Route::post('/promotional-offers', [AdminPromotionalOfferController::class, 'store']);
+    Route::get('/promotional-offers/{id}', [AdminPromotionalOfferController::class, 'show']);
+    Route::post('/promotional-offers/{id}', [AdminPromotionalOfferController::class, 'update']);
+    Route::delete('/promotional-offers/{id}', [AdminPromotionalOfferController::class, 'destroy']);
+    Route::put('/promotional-offers/{id}/toggle-active', [AdminPromotionalOfferController::class, 'toggleActive']);
+    
+    // New Homepage CMS Management
+    Route::get('/homepage/sections', [\App\Http\Controllers\Api\Admin\HomepageSectionController::class, 'index']);
+    Route::post('/homepage/sections', [\App\Http\Controllers\Api\Admin\HomepageSectionController::class, 'store']);
+    Route::get('/homepage/sections/{id}', [\App\Http\Controllers\Api\Admin\HomepageSectionController::class, 'show']);
+    Route::post('/homepage/sections/{id}', [\App\Http\Controllers\Api\Admin\HomepageSectionController::class, 'update']);
+    Route::delete('/homepage/sections/{id}', [\App\Http\Controllers\Api\Admin\HomepageSectionController::class, 'destroy']);
+    Route::put('/homepage/sections/{id}/toggle-active', [\App\Http\Controllers\Api\Admin\HomepageSectionController::class, 'toggleActive']);
+    
+    Route::get('/homepage/items', [\App\Http\Controllers\Api\Admin\HomepageItemController::class, 'index']);
+    Route::post('/homepage/items', [\App\Http\Controllers\Api\Admin\HomepageItemController::class, 'store']);
+    Route::get('/homepage/items/{id}', [\App\Http\Controllers\Api\Admin\HomepageItemController::class, 'show']);
+    Route::post('/homepage/items/{id}', [\App\Http\Controllers\Api\Admin\HomepageItemController::class, 'update']);
+    Route::delete('/homepage/items/{id}', [\App\Http\Controllers\Api\Admin\HomepageItemController::class, 'destroy']);
+    Route::put('/homepage/items/{id}/toggle-active', [\App\Http\Controllers\Api\Admin\HomepageItemController::class, 'toggleActive']);
+    
+    // Site Settings Management
+    Route::get('/settings', [\App\Http\Controllers\Api\Admin\SiteSettingController::class, 'index']);
+    Route::get('/settings/{key}', [\App\Http\Controllers\Api\Admin\SiteSettingController::class, 'show']);
+    Route::put('/settings/{key}', [\App\Http\Controllers\Api\Admin\SiteSettingController::class, 'update']);
+    Route::post('/settings/bulk-update', [\App\Http\Controllers\Api\Admin\SiteSettingController::class, 'bulkUpdate']);
 });

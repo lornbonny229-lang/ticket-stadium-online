@@ -104,7 +104,7 @@ class PaymentController extends Controller
 
             DB::commit();
 
-            $booking->load(['payment', 'ticket', 'event.stadium', 'user', 'tickets.seat']);
+            $booking->load(['payment', 'ticket', 'event.stadium', 'user', 'bookingDetails.seat']);
 
             // Send email notification
             try {

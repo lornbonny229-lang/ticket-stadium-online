@@ -6,6 +6,7 @@ import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { BookingProvider } from './contexts/BookingContext';
+import { NotificationProvider } from './contexts/NotificationContext';
 
 // Layouts
 import ProtectedRoute from './layouts/ProtectedRoute';
@@ -21,6 +22,8 @@ import Events from './pages/customer/Events';
 import EventDetail from './pages/customer/EventDetail';
 import SeatSelection from './pages/customer/SeatSelection';
 import Checkout from './pages/customer/Checkout';
+import BookingSuccess from './pages/customer/BookingSuccess';
+import MyBookings from './pages/customer/MyBookings';
 import Payment from './pages/customer/Payment';
 import Tickets from './pages/customer/Tickets';
 import BookingHistory from './pages/customer/BookingHistory';
@@ -36,22 +39,33 @@ import SeatManagement from './pages/admin/SeatManagement';
 import BookingManagement from './pages/admin/BookingManagement';
 import UserManagement from './pages/admin/UserManagement';
 import Reports from './pages/admin/Reports';
+import Settings from './pages/admin/Settings';
+import HeroBanners from './pages/admin/HeroBanners';
+import PromotionalOffers from './pages/admin/PromotionalOffers';
+import HomepageSections from './pages/admin/HomepageSections';
+import HomepageItems from './pages/admin/HomepageItems';
+import SiteSettings from './pages/admin/SiteSettings';
 
 // Staff Pages
 import StaffDashboard from './pages/staff/StaffDashboard';
+import StaffBookings from './pages/staff/StaffBookings';
+import VerifyTickets from './pages/staff/VerifyTickets';
+import CheckIn from './pages/staff/CheckIn';
+import StaffPayments from './pages/staff/StaffPayments';
 
 function App() {
   return (
     <AuthProvider>
       <ThemeProvider>
         <BookingProvider>
-          <BrowserRouter
-            future={{
-              v7_startTransition: true,
-              v7_relativeSplatPath: true
-            }}
-          >
-            <Toaster position="top-right" />
+          <NotificationProvider>
+            <BrowserRouter
+              future={{
+                v7_startTransition: true,
+                v7_relativeSplatPath: true
+              }}
+            >
+              <Toaster position="top-right" />
             
             <Routes>
               {/* PUBLIC ROUTES */}
@@ -76,6 +90,30 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <Checkout />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/booking-success"
+                element={
+                  <ProtectedRoute>
+                    <BookingSuccess />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/my-bookings"
+                element={
+                  <ProtectedRoute>
+                    <MyBookings />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/my-bookings/:id"
+                element={
+                  <ProtectedRoute>
+                    <Tickets />
                   </ProtectedRoute>
                 }
               />
@@ -118,6 +156,38 @@ function App() {
                 element={
                   <ProtectedRoute staffOnly={true}>
                     <StaffDashboard />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/staff/bookings"
+                element={
+                  <ProtectedRoute staffOnly={true}>
+                    <StaffBookings />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/staff/verify"
+                element={
+                  <ProtectedRoute staffOnly={true}>
+                    <VerifyTickets />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/staff/checkin"
+                element={
+                  <ProtectedRoute staffOnly={true}>
+                    <CheckIn />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/staff/payments"
+                element={
+                  <ProtectedRoute staffOnly={true}>
+                    <StaffPayments />
                   </ProtectedRoute>
                 }
               />
@@ -211,14 +281,63 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/admin/settings"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <Settings />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/hero-banners"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <HeroBanners />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/promotional-offers"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <PromotionalOffers />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/homepage-sections"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <HomepageSections />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/homepage-items"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <HomepageItems />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/site-settings"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <SiteSettings />
+                  </ProtectedRoute>
+                }
+              />
               
               {/* CATCH-ALL REDIRECT */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </BrowserRouter>
-        </BookingProvider>
-      </ThemeProvider>
-    </AuthProvider>
+        </NotificationProvider>
+      </BookingProvider>
+    </ThemeProvider>
+  </AuthProvider>
   );
 }
 

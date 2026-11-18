@@ -34,7 +34,9 @@ const EventList = () => {
     if (err) {
       setError(err);
     } else {
-      setEvents(data.events || data || []);
+      // Backend returns { success: true, data: [...] } directly for admin
+      const eventsList = data?.data || data || [];
+      setEvents(Array.isArray(eventsList) ? eventsList : []);
     }
     setLoading(false);
   };
