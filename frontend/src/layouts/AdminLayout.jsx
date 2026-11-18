@@ -13,7 +13,8 @@ import {
   FiLogOut,
   FiSun,
   FiMoon,
-  FiSettings
+  FiSettings,
+  FiCreditCard
 } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -46,7 +47,8 @@ const AdminLayout = ({ children }) => {
     { path: '/admin/bookings', icon: FiShoppingBag, label: 'Bookings' },
     { path: '/admin/users', icon: FiUsers, label: 'Users' },
     { path: '/admin/reports', icon: FiBarChart2, label: 'Reports' },
-    { path: '/admin/settings', icon: FiSettings, label: 'Settings' }
+    { path: '/admin/settings', icon: FiSettings, label: 'Settings' },
+    { path: '/admin/payment-settings', icon: FiCreditCard, label: 'Payment Settings' }
   ];
 
   return (
@@ -61,8 +63,12 @@ const AdminLayout = ({ children }) => {
           {/* Logo */}
           <div className="flex items-center justify-between border-b border-white/10 p-5">
             <div className="flex items-center gap-3 text-lg font-bold text-white">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-white"><FiMapPin size={20} /></span>
-              <span>Stadium<span className="text-emerald-400">Admin</span></span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl font-black text-sm"
+                style={{ background: 'linear-gradient(135deg,#0d7a55,#12b87e)' }}>ET</span>
+              <div>
+                <p className="font-black text-sm leading-none text-emerald-400">EasyTicket</p>
+                <p className="text-xs text-gray-400 leading-none mt-0.5">Admin Panel</p>
+              </div>
             </div>
             <button
               onClick={toggleSidebar}

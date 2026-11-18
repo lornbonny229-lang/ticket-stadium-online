@@ -41,3 +41,47 @@ export const getPaymentById = async (id) => {
     return { data: null, error: handleApiError(error) };
   }
 };
+
+/**
+ * Generate Bakong/KHQR QR code for a booking
+ */
+export const generateKhqr = async (bookingId) => {
+  try {
+    const response = await api.post('/payments/generate-qr', { booking_id: bookingId });
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Get invoice JSON for a booking
+ */
+export const getInvoice = async (bookingId) => {
+  try {
+    const response = await api.get(`/invoices/${bookingId}`);
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Download invoice PDF — triggers browser file download
+ */
+export const downloadInvoicePdf = async (bookingId) => {
+  try {
+    const response = await api.get(`/invoices/${bookingId}/pdf`, { responseType: 'blob' });
+    const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `invoice-${bookingId}.pdf`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    return { data: true, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};

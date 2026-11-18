@@ -1,18 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import CustomerLayout from '../../layouts/CustomerLayout';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Alert from '../../components/shared/Alert';
+import BackButton from '../../components/shared/BackButton';
+import InvoiceDownload from '../../components/shared/InvoiceDownload';
 import { getBookingById } from '../../services/bookingService';
-import { processPayment } from '../../services/paymentService';
+import { processPayment, generateKhqr } from '../../services/paymentService';
 import { useBooking } from '../../contexts/BookingContext';
 import { formatCurrency } from '../../utils/formatCurrency';
 import toast from 'react-hot-toast';
-import { 
-  IoCashOutline, 
-  IoCardOutline, 
+import {
+  IoCashOutline,
+  IoCardOutline,
   IoPhonePortraitOutline,
-  IoCheckmarkCircle 
+  IoCheckmarkCircle
 } from 'react-icons/io5';
 
 /**
@@ -22,27 +24,36 @@ const Payment = () => {
   const { bookingId } = useParams();
   const navigate = useNavigate();
   const { clearBooking } = useBooking();
-  
+
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState(null);
   const [alert, setAlert] = useState(null);
-  
+
   const [paymentMethod, setPaymentMethod] = useState('KHQR');
+  const [qrData, setQrData] = useState(null);
+  const [qrLoading, setQrLoading] = useState(false);
+  const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(600);
+
+  const countdownRef = useRef(null);
 
   useEffect(() => {
     fetchBooking();
+    return () => {
+      if (countdownRef.current) clearInterval(countdownRef.current);
+    };
   }, [bookingId]);
 
   const fetchBooking = async () => {
     setLoading(true);
     setError(null);
-    
+
     const { data, error: apiError } = await getBookingById(bookingId);
-    
+
     setLoading(false);
-    
+
     if (apiError) {
       setError(apiError);
     } else {
@@ -50,35 +61,65 @@ const Payment = () => {
     }
   };
 
+  const startCountdown = () => {
+    if (countdownRef.current) clearInterval(countdownRef.current);
+    setTimeLeft(600);
+    countdownRef.current = setInterval(() => {
+      setTimeLeft(prev => {
+        if (prev <= 1) {
+          clearInterval(countdownRef.current);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+  };
+
+  const handleGenerateQr = async () => {
+    setQrLoading(true);
+    setAlert(null);
+    const { data, error: qrError } = await generateKhqr(bookingId);
+    setQrLoading(false);
+    if (qrError) {
+      setAlert({ type: 'error', message: qrError });
+    } else {
+      setQrData(data?.data || data);
+      startCountdown();
+    }
+  };
+
   const handlePayment = async (e) => {
-    e.preventDefault();
-    
+    if (e && e.preventDefault) e.preventDefault();
+
     setProcessing(true);
     setAlert(null);
-    
+
     const paymentData = {
       booking_id: bookingId,
       payment_method: paymentMethod,
     };
-    
+
     const { data, error: paymentError } = await processPayment(paymentData);
-    
+
     setProcessing(false);
-    
+
     if (paymentError) {
       setAlert({ type: 'error', message: paymentError });
     } else {
-      toast.success('Payment successful! Your tickets are ready.');
+      if (countdownRef.current) clearInterval(countdownRef.current);
       clearBooking();
-      
-      setTimeout(() => {
-        navigate(`/tickets/${bookingId}`);
-      }, 1500);
+      setPaymentSuccess(true);
     }
   };
 
+  const formatTime = (seconds) => {
+    const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+    const s = (seconds % 60).toString().padStart(2, '0');
+    return `${m}:${s}`;
+  };
+
   const paymentMethods = [
-    { id: 'KHQR', name: 'KHQR', icon: IoCashOutline, description: 'Scan and pay with KHQR' },
+    { id: 'KHQR', name: 'KHQR / Bakong', icon: IoCashOutline, description: 'Scan and pay with Bakong KHQR' },
     { id: 'ABA_PAY', name: 'ABA Pay', icon: IoPhonePortraitOutline, description: 'Pay with ABA mobile app' },
     { id: 'WING', name: 'Wing', icon: IoPhonePortraitOutline, description: 'Pay with Wing account' },
     { id: 'CREDIT_CARD', name: 'Credit Card', icon: IoCardOutline, description: 'Pay with credit/debit card' }
@@ -101,7 +142,7 @@ const Payment = () => {
           <p className="text-red-600 dark:text-red-400 text-lg mb-4">
             {error || 'Booking not found'}
           </p>
-          <button 
+          <button
             onClick={() => navigate('/bookings')}
             className="btn-primary"
           >
@@ -112,10 +153,41 @@ const Payment = () => {
     );
   }
 
+  // Payment success screen
+  if (paymentSuccess) {
+    return (
+      <CustomerLayout>
+        <div className="max-w-lg mx-auto mt-16">
+          <div className="card text-center space-y-6">
+            <IoCheckmarkCircle size={80} className="text-green-500 mx-auto" />
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
+              Payment Successful!
+            </h1>
+            <p className="text-gray-600 dark:text-gray-400">
+              Your booking has been confirmed and your ticket is ready.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <InvoiceDownload bookingId={bookingId} />
+              <button
+                onClick={() => navigate(`/tickets/${bookingId}`)}
+                className="btn-primary"
+              >
+                View Ticket
+              </button>
+            </div>
+          </div>
+        </div>
+      </CustomerLayout>
+    );
+  }
+
   return (
     <CustomerLayout>
       {/* Page Header */}
       <div className="mb-6">
+        <div className="mb-3">
+          <BackButton to="/my-bookings" label="Back to Bookings" />
+        </div>
         <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
           Payment
         </h1>
@@ -139,7 +211,7 @@ const Payment = () => {
               Select Payment Method
             </h2>
 
-            <form onSubmit={handlePayment} className="space-y-6">
+            <div className="space-y-6">
               {/* Payment Method Selection */}
               <div className="space-y-3">
                 {paymentMethods.map(method => {
@@ -158,7 +230,11 @@ const Payment = () => {
                         name="paymentMethod"
                         value={method.id}
                         checked={paymentMethod === method.id}
-                        onChange={(e) => setPaymentMethod(e.target.value)}
+                        onChange={(e) => {
+                          setPaymentMethod(e.target.value);
+                          setQrData(null);
+                          if (countdownRef.current) clearInterval(countdownRef.current);
+                        }}
                         className="mt-1"
                       />
                       <Icon size={32} className={paymentMethod === method.id ? 'text-blue-600' : 'text-gray-600'} />
@@ -178,14 +254,75 @@ const Payment = () => {
                 })}
               </div>
 
-              {/* Payment Details */}
-              <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-                <h3 className="font-semibold text-gray-900 dark:text-white mb-4">
-                  Payment Details
-                </h3>
+              {/* KHQR Flow */}
+              {paymentMethod === 'KHQR' && (
+                <div className="border-t border-gray-200 dark:border-gray-700 pt-6 space-y-4">
+                  {!qrData ? (
+                    <button
+                      onClick={handleGenerateQr}
+                      disabled={qrLoading}
+                      className="btn-primary w-full text-lg py-3"
+                    >
+                      {qrLoading ? (
+                        <div className="flex items-center justify-center gap-2">
+                          <LoadingSpinner size="sm" />
+                          <span>Generating QR...</span>
+                        </div>
+                      ) : (
+                        'Generate QR Code'
+                      )}
+                    </button>
+                  ) : (
+                    <div className="flex flex-col items-center space-y-4">
+                      <img
+                        src={qrData.qr_image}
+                        alt="Bakong QR"
+                        width={280}
+                        height={280}
+                        className="rounded-lg border border-gray-200 dark:border-gray-700"
+                      />
+                      <div className="text-center space-y-1">
+                        <p className="text-gray-700 dark:text-gray-300">
+                          <span className="font-medium">Amount:</span> USD {parseFloat(qrData.amount).toFixed(2)}
+                        </p>
+                        <p className="text-gray-700 dark:text-gray-300">
+                          <span className="font-medium">Merchant:</span> {qrData.merchant_name}
+                        </p>
+                        <p className="text-gray-700 dark:text-gray-300">
+                          <span className="font-medium">Account:</span> {qrData.account_number}
+                        </p>
+                      </div>
+                      <div className="text-center">
+                        {timeLeft > 0 ? (
+                          <p className={`text-2xl font-mono font-bold ${timeLeft < 60 ? 'text-red-500' : 'text-gray-900 dark:text-white'}`}>
+                            {formatTime(timeLeft)}
+                          </p>
+                        ) : (
+                          <p className="text-red-500 font-semibold">QR expired</p>
+                        )}
+                      </div>
+                      <button
+                        onClick={handlePayment}
+                        disabled={timeLeft <= 0 || processing}
+                        className="btn-primary w-full text-lg py-3"
+                      >
+                        {processing ? (
+                          <div className="flex items-center justify-center gap-2">
+                            <LoadingSpinner size="sm" />
+                            <span>Processing...</span>
+                          </div>
+                        ) : (
+                          "I've Completed the Payment"
+                        )}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
-                <div className="space-y-4">
-                  {/* Demo Instructions */}
+              {/* Other payment methods */}
+              {paymentMethod !== 'KHQR' && (
+                <div className="border-t border-gray-200 dark:border-gray-700 pt-6 space-y-4">
                   <div className="bg-yellow-50 dark:bg-yellow-900/30 border border-yellow-200 dark:border-yellow-800 rounded-lg p-4">
                     <p className="text-sm text-yellow-800 dark:text-yellow-200 font-semibold mb-2">
                       Demo Mode Instructions:
@@ -197,25 +334,23 @@ const Payment = () => {
                       <li>Your tickets will be generated immediately</li>
                     </ul>
                   </div>
+                  <button
+                    onClick={handlePayment}
+                    disabled={processing}
+                    className="btn-primary w-full text-lg py-3"
+                  >
+                    {processing ? (
+                      <div className="flex items-center justify-center gap-2">
+                        <LoadingSpinner size="sm" />
+                        <span>Processing Payment...</span>
+                      </div>
+                    ) : (
+                      `Pay ${formatCurrency(booking.total_amount)}`
+                    )}
+                  </button>
                 </div>
-              </div>
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={processing}
-                className="btn-primary w-full text-lg py-3"
-              >
-                {processing ? (
-                  <div className="flex items-center justify-center gap-2">
-                    <LoadingSpinner size="sm" />
-                    <span>Processing Payment...</span>
-                  </div>
-                ) : (
-                  `Pay ${formatCurrency(booking.total_amount)}`
-                )}
-              </button>
-            </form>
+              )}
+            </div>
           </div>
         </div>
 

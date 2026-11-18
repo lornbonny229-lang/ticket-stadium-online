@@ -40,6 +40,7 @@ import BookingManagement from './pages/admin/BookingManagement';
 import UserManagement from './pages/admin/UserManagement';
 import Reports from './pages/admin/Reports';
 import Settings from './pages/admin/Settings';
+import PaymentSettings from './pages/admin/PaymentSettings';
 import HeroBanners from './pages/admin/HeroBanners';
 import PromotionalOffers from './pages/admin/PromotionalOffers';
 import HomepageSections from './pages/admin/HomepageSections';
@@ -326,6 +327,14 @@ function App() {
                 element={
                   <ProtectedRoute adminOnly={true}>
                     <SiteSettings />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/payment-settings"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <PaymentSettings />
                   </ProtectedRoute>
                 }
               />
