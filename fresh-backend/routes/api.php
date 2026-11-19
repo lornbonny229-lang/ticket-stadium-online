@@ -74,6 +74,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/payments/process', [PaymentController::class, 'process']);
     Route::get('/payments/{id}/status', [PaymentController::class, 'checkStatus']);
     Route::post('/payments/generate-qr', [PaymentController::class, 'generateQr']);
+    Route::get('/payments/{bookingId}/qr-status', [PaymentController::class, 'checkQrStatus']);
     
     // Invoices
     Route::get('/invoices/{bookingId}', [InvoiceController::class, 'index']);

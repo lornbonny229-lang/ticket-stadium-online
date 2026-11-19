@@ -67,6 +67,19 @@ export const getInvoice = async (bookingId) => {
 };
 
 /**
+ * Poll Bakong KHQR payment status for a booking.
+ * Returns { paid: bool, booking?, ticket? } inside data.data
+ */
+export const checkQrStatus = async (bookingId) => {
+  try {
+    const response = await api.get(`/payments/${bookingId}/qr-status`);
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
  * Download invoice PDF — triggers browser file download
  */
 export const downloadInvoicePdf = async (bookingId) => {

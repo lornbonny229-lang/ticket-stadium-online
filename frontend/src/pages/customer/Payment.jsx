@@ -6,7 +6,7 @@ import Alert from '../../components/shared/Alert';
 import BackButton from '../../components/shared/BackButton';
 import InvoiceDownload from '../../components/shared/InvoiceDownload';
 import { getBookingById } from '../../services/bookingService';
-import { processPayment, generateKhqr } from '../../services/paymentService';
+import { processPayment, generateKhqr, checkQrStatus } from '../../services/paymentService';
 import { useBooking } from '../../contexts/BookingContext';
 import { formatCurrency } from '../../utils/formatCurrency';
 import toast from 'react-hot-toast';
@@ -17,9 +17,6 @@ import {
   IoCheckmarkCircle
 } from 'react-icons/io5';
 
-/**
- * Payment page - Payment method selection and processing
- */
 const Payment = () => {
   const { bookingId } = useParams();
   const navigate = useNavigate();
@@ -38,22 +35,21 @@ const Payment = () => {
   const [timeLeft, setTimeLeft] = useState(600);
 
   const countdownRef = useRef(null);
+  const pollingRef = useRef(null);
 
   useEffect(() => {
     fetchBooking();
     return () => {
       if (countdownRef.current) clearInterval(countdownRef.current);
+      stopPolling();
     };
   }, [bookingId]);
 
   const fetchBooking = async () => {
     setLoading(true);
     setError(null);
-
     const { data, error: apiError } = await getBookingById(bookingId);
-
     setLoading(false);
-
     if (apiError) {
       setError(apiError);
     } else {
@@ -68,11 +64,34 @@ const Payment = () => {
       setTimeLeft(prev => {
         if (prev <= 1) {
           clearInterval(countdownRef.current);
+          stopPolling();
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
+  };
+
+  const startPolling = (bId) => {
+    stopPolling();
+    pollingRef.current = setInterval(async () => {
+      const { data, error: pollError } = await checkQrStatus(bId);
+      if (pollError) return; // network hiccup — keep polling
+      const result = data?.data;
+      if (result?.paid) {
+        stopPolling();
+        if (countdownRef.current) clearInterval(countdownRef.current);
+        clearBooking();
+        setPaymentSuccess(true);
+      }
+    }, 5000);
+  };
+
+  const stopPolling = () => {
+    if (pollingRef.current) {
+      clearInterval(pollingRef.current);
+      pollingRef.current = null;
+    }
   };
 
   const handleGenerateQr = async () => {
@@ -85,27 +104,24 @@ const Payment = () => {
     } else {
       setQrData(data?.data || data);
       startCountdown();
+      startPolling(bookingId);
     }
   };
 
   const handlePayment = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
-
     setProcessing(true);
     setAlert(null);
-
     const paymentData = {
       booking_id: bookingId,
       payment_method: paymentMethod,
     };
-
     const { data, error: paymentError } = await processPayment(paymentData);
-
     setProcessing(false);
-
     if (paymentError) {
       setAlert({ type: 'error', message: paymentError });
     } else {
+      stopPolling();
       if (countdownRef.current) clearInterval(countdownRef.current);
       clearBooking();
       setPaymentSuccess(true);
@@ -142,10 +158,7 @@ const Payment = () => {
           <p className="text-red-600 dark:text-red-400 text-lg mb-4">
             {error || 'Booking not found'}
           </p>
-          <button
-            onClick={() => navigate('/bookings')}
-            className="btn-primary"
-          >
+          <button onClick={() => navigate('/bookings')} className="btn-primary">
             View Bookings
           </button>
         </div>
@@ -153,7 +166,6 @@ const Payment = () => {
     );
   }
 
-  // Payment success screen
   if (paymentSuccess) {
     return (
       <CustomerLayout>
@@ -233,18 +245,15 @@ const Payment = () => {
                         onChange={(e) => {
                           setPaymentMethod(e.target.value);
                           setQrData(null);
+                          stopPolling();
                           if (countdownRef.current) clearInterval(countdownRef.current);
                         }}
                         className="mt-1"
                       />
                       <Icon size={32} className={paymentMethod === method.id ? 'text-blue-600' : 'text-gray-600'} />
                       <div className="flex-1">
-                        <p className="font-semibold text-gray-900 dark:text-white">
-                          {method.name}
-                        </p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">
-                          {method.description}
-                        </p>
+                        <p className="font-semibold text-gray-900 dark:text-white">{method.name}</p>
+                        <p className="text-sm text-gray-600 dark:text-gray-400">{method.description}</p>
                       </div>
                       {paymentMethod === method.id && (
                         <IoCheckmarkCircle size={24} className="text-blue-600" />
@@ -294,9 +303,16 @@ const Payment = () => {
                       </div>
                       <div className="text-center">
                         {timeLeft > 0 ? (
-                          <p className={`text-2xl font-mono font-bold ${timeLeft < 60 ? 'text-red-500' : 'text-gray-900 dark:text-white'}`}>
-                            {formatTime(timeLeft)}
-                          </p>
+                          <>
+                            <p className={`text-2xl font-mono font-bold ${
+                              timeLeft < 60 ? 'text-red-500' : 'text-gray-900 dark:text-white'
+                            }`}>
+                              {formatTime(timeLeft)}
+                            </p>
+                            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                              Checking payment automatically every 5 seconds&hellip;
+                            </p>
+                          </>
                         ) : (
                           <p className="text-red-500 font-semibold">QR expired</p>
                         )}
@@ -360,7 +376,6 @@ const Payment = () => {
             <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-4">
               Order Summary
             </h2>
-
             <div className="space-y-3 mb-4">
               <div>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Event</p>
@@ -368,33 +383,25 @@ const Payment = () => {
                   {booking.event?.event_name || 'N/A'}
                 </p>
               </div>
-
               <div>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Booking ID</p>
-                <p className="font-mono text-sm text-gray-900 dark:text-white">
-                  #{booking.id}
-                </p>
+                <p className="font-mono text-sm text-gray-900 dark:text-white">#{booking.id}</p>
               </div>
-
               <div>
                 <p className="text-sm text-gray-600 dark:text-gray-400">Number of Seats</p>
                 <p className="font-semibold text-gray-900 dark:text-white">
                   {booking.booking_details?.length || 0} seats
                 </p>
               </div>
-
               <div className="border-t border-gray-200 dark:border-gray-700 pt-3">
                 <div className="flex justify-between items-center">
-                  <span className="text-lg font-bold text-gray-900 dark:text-white">
-                    Total Amount:
-                  </span>
+                  <span className="text-lg font-bold text-gray-900 dark:text-white">Total Amount:</span>
                   <span className="text-2xl font-bold text-blue-600">
                     {formatCurrency(booking.total_amount)}
                   </span>
                 </div>
               </div>
             </div>
-
             <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-3">
               <p className="text-xs text-gray-600 dark:text-gray-400">
                 Your booking is reserved for 15 minutes. Please complete payment to confirm.

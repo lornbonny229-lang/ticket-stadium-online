@@ -9,56 +9,67 @@ use Endroid\QrCode\Color\Color;
 use Endroid\QrCode\Encoding\Encoding;
 use Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelMedium;
 use Endroid\QrCode\RoundBlockSizeMode\RoundBlockSizeModeMargin;
+use KHQR\BakongKHQR;
+use KHQR\Models\IndividualInfo;
+use KHQR\Helpers\KHQRData;
+use Illuminate\Support\Facades\Log;
 
 class BakongPaymentService
 {
-    public function getMerchantSettings(): array
+    /**
+     * Generate an individual KHQR using the official SDK.
+     * Returns ['qr_string' => string, 'md5' => string, 'qr_image' => string]
+     */
+    public function generateIndividualQr(float $amount): array
     {
+        $accountId    = SiteSetting::get('bakong_account_number', 'easyticket@aclb');
+        $merchantName = SiteSetting::get('bakong_merchant_name', 'EasyTicket');
+        $expirationTimestamp = strval(floor(microtime(true) * 1000) + 10 * 60 * 1000);
+
+        $info = new IndividualInfo(
+            bakongAccountID: $accountId,
+            merchantName: $merchantName,
+            merchantCity: 'PHNOM PENH',
+            currency: KHQRData::CURRENCY_USD,
+            amount: $amount,
+            expirationTimestamp: $expirationTimestamp
+        );
+
+        $result = BakongKHQR::generateIndividual($info);
+
+        $qrString = $result->data['qr'] ?? '';
+        $md5      = $result->data['md5'] ?? '';
+
+        $qrImage = $this->generateQrBase64($qrString);
+
         return [
-            'merchant_id'    => SiteSetting::get('bakong_merchant_id', 'MERCHANT001'),
-            'merchant_name'  => SiteSetting::get('bakong_merchant_name', 'EasyTicket'),
-            'account_number' => SiteSetting::get('bakong_account_number', '012345678@aclb'),
-            'bank_name'      => SiteSetting::get('bakong_bank_name', 'ABA Bank'),
-            'description'    => SiteSetting::get('bakong_qr_description', 'Ticket Payment'),
+            'qr_string'      => $qrString,
+            'md5'            => $md5,
+            'qr_image'       => $qrImage,
+            'merchant_name'  => $merchantName,
+            'account_number' => $accountId,
         ];
     }
 
     /**
-     * Build a simplified KHQR / EMV-like QR string for Bakong.
-     * Format follows the Bakong KHQR spec (simplified merchant-presented mode).
+     * Check if a Bakong transaction has been paid by its MD5 hash.
+     * Returns the raw response array from the Bakong API.
      */
-    public function buildKhqrString(float $amount, string $currency = 'USD', ?string $description = null): string
+    public function checkTransactionByMD5(string $md5): array
     {
-        $s = $this->getMerchantSettings();
-        $desc = $description ?? $s['description'];
-        $currencyCode = strtoupper($currency) === 'KHR' ? '116' : '840';
-        $amountStr = number_format($amount, 2, '.', '');
-
-        // EMV QR Code Specification (simplified KHQR)
-        $data  = '000201';                             // Payload Format Indicator
-        $data .= '010212';                             // Point of Initiation Method: dynamic
-        // Merchant Account Information (tag 29 for Bakong)
-        $accountInfo = '0013bakong.com.kh'
-            . '0115' . str_pad(strlen($s['account_number']), 2, '0', STR_PAD_LEFT) . $s['account_number']
-            . '0208' . str_pad(strlen($s['merchant_id']), 2, '0', STR_PAD_LEFT) . $s['merchant_id'];
-        $data .= '29' . str_pad(strlen($accountInfo), 2, '0', STR_PAD_LEFT) . $accountInfo;
-        $data .= '52047922';                           // Merchant Category Code: ticket sales
-        $data .= '5303' . $currencyCode;               // Transaction Currency
-        $data .= '54' . str_pad(strlen($amountStr), 2, '0', STR_PAD_LEFT) . $amountStr; // Amount
-        $data .= '5802KH';                             // Country Code
-        $merchantNameField = $s['merchant_name'];
-        $data .= '59' . str_pad(strlen($merchantNameField), 2, '0', STR_PAD_LEFT) . $merchantNameField;
-        $descField = substr($desc, 0, 25);
-        $descTlv = '08' . str_pad(strlen($descField), 2, '0', STR_PAD_LEFT) . $descField;
-        $data .= '62' . str_pad(strlen($descTlv), 2, '0', STR_PAD_LEFT) . $descTlv;
-        $data .= '6304';                               // CRC placeholder
-        $data .= $this->crc16($data);                  // Append CRC
-
-        return $data;
+        try {
+            $token = env('BAKONG_API_TOKEN', '');
+            $bakong = new BakongKHQR($token);
+            $response = $bakong->checkTransactionByMD5($md5);
+            return (array) $response;
+        } catch (\Exception $e) {
+            Log::error('Bakong checkTransactionByMD5 failed: ' . $e->getMessage());
+            return ['responseCode' => -1, 'responseMessage' => $e->getMessage(), 'data' => null];
+        }
     }
 
     /**
-     * Generate base64 PNG QR code from a string.
+     * Generate base64 PNG QR code image from a KHQR string.
      */
     public function generateQrBase64(string $content, int $size = 300): string
     {
@@ -79,22 +90,13 @@ class BakongPaymentService
     }
 
     /**
-     * CRC16-CCITT (0xFFFF) as required by EMV QR spec.
+     * Legacy merchant settings accessor (kept for compatibility).
      */
-    private function crc16(string $data): string
+    public function getMerchantSettings(): array
     {
-        $crc = 0xFFFF;
-        for ($i = 0; $i < strlen($data); $i++) {
-            $crc ^= ord($data[$i]) << 8;
-            for ($j = 0; $j < 8; $j++) {
-                if ($crc & 0x8000) {
-                    $crc = ($crc << 1) ^ 0x1021;
-                } else {
-                    $crc <<= 1;
-                }
-                $crc &= 0xFFFF;
-            }
-        }
-        return strtoupper(str_pad(dechex($crc), 4, '0', STR_PAD_LEFT));
+        return [
+            'merchant_name'  => SiteSetting::get('bakong_merchant_name', 'EasyTicket'),
+            'account_number' => SiteSetting::get('bakong_account_number', 'easyticket@aclb'),
+        ];
     }
 }

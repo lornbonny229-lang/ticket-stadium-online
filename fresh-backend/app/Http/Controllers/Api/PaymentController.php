@@ -172,20 +172,156 @@ class PaymentController extends Controller
         $taxAmount   = round($booking->total_amount * 0.03, 2);
         $finalAmount = $booking->total_amount + $serviceFee + $taxAmount;
 
-        $qrString = $service->buildKhqrString($finalAmount, 'USD');
-        $qrImage  = $service->generateQrBase64($qrString);
-        $merchant = $service->getMerchantSettings();
+        $result = $service->generateIndividualQr($finalAmount);
+
+        // Store md5 in cache for 12 minutes (QR expires in 10)
+        \Illuminate\Support\Facades\Cache::put(
+            'qr_md5_' . $booking->id,
+            $result['md5'],
+            now()->addMinutes(12)
+        );
 
         return response()->json([
             'success' => true,
             'data' => [
-                'qr_image'       => $qrImage,
-                'qr_string'      => $qrString,
+                'qr_image'       => $result['qr_image'],
+                'qr_string'      => $result['qr_string'],
+                'md5'            => $result['md5'],
                 'amount'         => $finalAmount,
-                'merchant_name'  => $merchant['merchant_name'],
-                'account_number' => $merchant['account_number'],
+                'merchant_name'  => $result['merchant_name'],
+                'account_number' => $result['account_number'],
                 'expires_at'     => now()->addMinutes(10)->toISOString(),
             ]
         ]);
+    }
+
+    public function checkQrStatus(Request $request, $bookingId)
+    {
+        $booking = Booking::with(['event', 'bookingDetails.seat', 'user'])->findOrFail($bookingId);
+
+        if ($booking->user_id !== $request->user()->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized'
+            ], 403);
+        }
+
+        // Check if already paid
+        if ($booking->payment && $booking->payment->isCompleted()) {
+            return response()->json([
+                'success' => true,
+                'data'    => ['paid' => true]
+            ]);
+        }
+
+        $md5 = \Illuminate\Support\Facades\Cache::get('qr_md5_' . $bookingId);
+
+        if (!$md5) {
+            return response()->json([
+                'success' => true,
+                'data'    => ['paid' => false, 'reason' => 'No QR session found']
+            ]);
+        }
+
+        $service  = new BakongPaymentService();
+        $response = $service->checkTransactionByMD5($md5);
+
+        // Bakong returns responseCode 0 and non-null data when paid
+        $isPaid = isset($response['responseCode'])
+            && $response['responseCode'] === 0
+            && !empty($response['data']);
+
+        if (!$isPaid) {
+            return response()->json([
+                'success' => true,
+                'data'    => ['paid' => false]
+            ]);
+        }
+
+        // Auto-complete the payment
+        try {
+            DB::beginTransaction();
+
+            $transactionCode = 'TXN-BAKONG-' . strtoupper(uniqid());
+            $serviceFee      = round($booking->total_amount * 0.05, 2);
+            $taxAmount       = round($booking->total_amount * 0.03, 2);
+            $finalAmount     = $booking->total_amount + $serviceFee + $taxAmount;
+
+            $payment = Payment::updateOrCreate(
+                ['booking_id' => $booking->id],
+                [
+                    'payment_method'   => 'KHQR',
+                    'transaction_code' => $transactionCode,
+                    'amount'           => $finalAmount,
+                    'service_fee'      => $serviceFee,
+                    'tax_amount'       => $taxAmount,
+                    'payment_status'   => 'completed',
+                    'payment_date'     => now(),
+                ]
+            );
+
+            $booking->update(['booking_status' => 'confirmed']);
+
+            $ticketCode = 'STD-' . str_pad(rand(0, 999999), 6, '0', STR_PAD_LEFT);
+            $seatInfo   = $booking->bookingDetails->map(function ($detail) {
+                return $detail->seat->section . '-' . $detail->seat->seat_number;
+            })->join(', ');
+
+            $qrData = json_encode([
+                'ticket_code' => $ticketCode,
+                'event'       => $booking->event->event_name,
+                'seats'       => $seatInfo,
+                'date'        => $booking->event->event_date->format('Y-m-d'),
+                'time'        => $booking->event->start_time,
+                'booking_id'  => $booking->id,
+            ]);
+
+            $ticket = Ticket::updateOrCreate(
+                ['booking_id' => $booking->id],
+                [
+                    'qr_code'     => $qrData,
+                    'ticket_code' => $ticketCode,
+                    'issued_date' => now(),
+                ]
+            );
+
+            DB::commit();
+
+            $booking->load(['payment', 'ticket', 'event.stadium', 'user', 'bookingDetails.seat']);
+
+            // Clear the cached md5
+            \Illuminate\Support\Facades\Cache::forget('qr_md5_' . $bookingId);
+
+            // Send notifications (best-effort)
+            try {
+                Mail::to($booking->user->email)->send(new \App\Mail\BookingConfirmation($booking));
+            } catch (\Exception $e) {
+                Log::error('Email notification failed: ' . $e->getMessage());
+            }
+
+            try {
+                $telegramService = new \App\Services\TelegramService();
+                $telegramService->sendBookingConfirmation($booking);
+            } catch (\Exception $e) {
+                Log::error('Telegram notification failed: ' . $e->getMessage());
+            }
+
+            return response()->json([
+                'success' => true,
+                'data'    => [
+                    'paid'    => true,
+                    'booking' => $booking,
+                    'ticket'  => $ticket,
+                ]
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('Auto-complete payment failed: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to complete payment: ' . $e->getMessage()
+            ], 500);
+        }
     }
 }
