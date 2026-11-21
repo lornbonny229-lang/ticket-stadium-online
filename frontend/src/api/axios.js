@@ -16,6 +16,7 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    config._startTime = Date.now();
     return config;
   },
   error => Promise.reject(error)
@@ -23,7 +24,13 @@ api.interceptors.request.use(
 
 // Response interceptor to handle 401 errors
 api.interceptors.response.use(
-  response => response,
+  response => {
+    if (import.meta.env.DEV && response.config._startTime) {
+      const ms = Date.now() - response.config._startTime;
+      console.debug(`[API] ${response.config.method?.toUpperCase()} ${response.config.url} — ${ms}ms`);
+    }
+    return response;
+  },
   error => {
     if (error.response?.status === 401) {
       localStorage.removeItem('auth_token');

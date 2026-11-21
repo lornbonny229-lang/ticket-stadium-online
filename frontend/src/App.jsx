@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 
 // Context Providers
@@ -54,6 +54,15 @@ import VerifyTickets from './pages/staff/VerifyTickets';
 import CheckIn from './pages/staff/CheckIn';
 import StaffPayments from './pages/staff/StaffPayments';
 
+function PageTransition({ children }) {
+  const location = useLocation();
+  return (
+    <div key={location.pathname} className="page-enter">
+      {children}
+    </div>
+  );
+}
+
 function App() {
   return (
     <AuthProvider>
@@ -66,8 +75,16 @@ function App() {
                 v7_relativeSplatPath: true
               }}
             >
-              <Toaster position="top-right" />
-            
+              <Toaster
+                position="top-right"
+                toastOptions={{
+                  duration: 3000,
+                  style: { borderRadius: '12px', fontWeight: '600', fontSize: '14px' },
+                  success: { style: { background: '#0d7a55', color: '#fff' } },
+                  error:   { style: { background: '#dc2626', color: '#fff' } },
+                }}
+              />
+            <PageTransition>
             <Routes>
               {/* PUBLIC ROUTES */}
               <Route path="/" element={<Home />} />
@@ -342,6 +359,7 @@ function App() {
               {/* CATCH-ALL REDIRECT */}
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </PageTransition>
           </BrowserRouter>
         </NotificationProvider>
       </BookingProvider>
