@@ -12,10 +12,11 @@ const Header = () => {
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
-  const handleLogout = async () => {
-    await logout();
+  const handleLogout = () => {
+    // Navigate immediately — don't wait for API
     setIsMobileMenuOpen(false);
     navigate('/login');
+    logout(); // fire and forget
   };
 
   const isActive = (path) => {
@@ -32,38 +33,40 @@ const Header = () => {
         <div className="flex items-center justify-between">
           {/* Logo */}
           <Link to="/" className="group flex items-center gap-2 text-xl font-extrabold tracking-tight text-gray-950 dark:text-white">
-            {/* Logo mark */}
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl shadow-md transition-transform group-hover:-rotate-6"
-              style={{ background: 'linear-gradient(135deg,#0d7a55,#12b87e)' }}>
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl shadow-md"
+              style={{ background: 'linear-gradient(135deg,#0d7a55,#12b87e)', transition: 'transform 0.1s ease' }}
+              onMouseEnter={e => e.currentTarget.style.transform='rotate(-6deg)'}
+              onMouseLeave={e => e.currentTarget.style.transform='rotate(0deg)'}>
               <span className="text-white font-black text-sm">ET</span>
             </span>
-            {/* Brand name */}
-            <span>
-              Easy<span style={{ color: '#0d7a55' }} className="dark:text-emerald-400">Ticket</span>
-            </span>
+            <span>Easy<span style={{ color: '#0d7a55' }} className="dark:text-emerald-400">Ticket</span></span>
           </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-6">
-            <Link 
-              to="/" 
-              className={`rounded-full px-3 py-2 text-sm font-semibold transition-colors ${
-                isActive('/') 
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' 
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
+            <Link to="/"
+              className={`rounded-full px-3 py-2 text-sm font-semibold ${
+                isActive('/') ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : 'text-gray-600 hover:text-gray-950 dark:text-gray-300 dark:hover:text-white'
               }`}
-            >
+              style={{ transition: 'color 0.1s ease, background-color 0.1s ease' }}>
               Home
             </Link>
-            <Link 
-              to="/events" 
-              className={`rounded-full px-3 py-2 text-sm font-semibold transition-colors ${
-                isActive('/events') 
-                  ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' 
-                  : 'text-gray-600 hover:bg-gray-100 hover:text-gray-950 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white'
+            <Link to="/events"
+              className={`rounded-full px-3 py-2 text-sm font-semibold ${
+                isActive('/events') ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                    : 'text-gray-600 hover:text-gray-950 dark:text-gray-300 dark:hover:text-white'
               }`}
-            >
+              style={{ transition: 'color 0.1s ease, background-color 0.1s ease' }}>
               Events
+            </Link>
+            <Link to="/about"
+              className={`rounded-full px-3 py-2 text-sm font-semibold ${
+                isActive('/about') ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                   : 'text-gray-600 hover:text-gray-950 dark:text-gray-300 dark:hover:text-white'
+              }`}
+              style={{ transition: 'color 0.1s ease, background-color 0.1s ease' }}>
+              About
             </Link>
 
             {/* Theme Toggle */}
@@ -156,6 +159,17 @@ const Header = () => {
                 }`}
               >
                 Events
+              </Link>
+              <Link
+                to="/about"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`font-medium transition-colors ${
+                  isActive('/about')
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-gray-700 dark:text-gray-300'
+                }`}
+              >
+                About
               </Link>
 
               {user ? (

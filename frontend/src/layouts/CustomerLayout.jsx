@@ -1,6 +1,7 @@
 import React from 'react';
 import Header from './Header';
 import Footer from './Footer';
+import AiChat from '../components/shared/AiChat';
 
 /**
  * CustomerLayout Component
@@ -14,6 +15,7 @@ const CustomerLayout = ({ children }) => {
         {children}
       </main>
       <Footer />
+      <AiChat />
     </div>
   );
 };

@@ -21,6 +21,7 @@ import Home from './pages/customer/Home';
 import Events from './pages/customer/Events';
 import EventDetail from './pages/customer/EventDetail';
 import SeatSelection from './pages/customer/SeatSelection';
+import AboutUs from './pages/AboutUs';
 import Checkout from './pages/customer/Checkout';
 import BookingSuccess from './pages/customer/BookingSuccess';
 import MyBookings from './pages/customer/MyBookings';
@@ -93,6 +94,7 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/events" element={<Events />} />
               <Route path="/events/:id" element={<EventDetail />} />
+              <Route path="/about" element={<AboutUs />} />
               
               {/* PROTECTED CUSTOMER ROUTES */}
               <Route
