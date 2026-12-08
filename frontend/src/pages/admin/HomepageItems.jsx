@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../layouts/AdminLayout';
 import ProtectedRoute from '../../layouts/ProtectedRoute';
-import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { FiPlus, FiEdit2, FiTrash2, FiEye, FiEyeOff, FiImage, FiSave, FiX, FiFilter } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import {
@@ -232,9 +231,7 @@ const HomepageItems = () => {
           </div>
 
           {/* Items Grid */}
-          {loading ? (
-            <LoadingSpinner />
-          ) : items.length === 0 ? (
+          {items.length === 0 ? (
             <div className="card text-center py-12">
               <FiImage className="mx-auto text-6xl text-gray-400 mb-4" />
               <p className="text-gray-600 dark:text-gray-400">

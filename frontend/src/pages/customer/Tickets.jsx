@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
 import CustomerLayout from '../../layouts/CustomerLayout';
-import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import QRCodeDisplay from '../../components/customer/QRCodeDisplay';
 import BackButton from '../../components/shared/BackButton';
 import { getTickets, getTicketByBookingId } from '../../services/ticketService';
@@ -26,45 +25,40 @@ const Tickets = () => {
   }, [bookingId]);
 
   const fetchTickets = async () => {
+    const start = Date.now();
     setLoading(true);
     setError(null);
     
-    let result;
-    if (bookingId) {
-      // Fetch specific booking's ticket
-      result = await getTicketByBookingId(bookingId);
-    } else {
-      // Fetch all user tickets
-      result = await getTickets();
-    }
-    
-    const { data, error: apiError } = result;
-    
-    setLoading(false);
-    
-    if (apiError) {
-      setError(apiError);
-    } else {
-      // Normalize data structure
-      const ticketData = data?.data || data;
-      // Guard against null/undefined before wrapping in array
-      if (ticketData == null) {
-        setTickets([]);
+    try {
+      let result;
+      if (bookingId) {
+        // Fetch specific booking's ticket
+        result = await getTicketByBookingId(bookingId);
       } else {
-        setTickets(Array.isArray(ticketData) ? ticketData : [ticketData]);
+        // Fetch all user tickets
+        result = await getTickets();
       }
+      
+      const { data, error: apiError } = result;
+      
+      if (apiError) {
+        setError(apiError);
+      } else {
+        // Normalize data structure
+        const ticketData = data?.data || data;
+        // Guard against null/undefined before wrapping in array
+        if (ticketData == null) {
+          setTickets([]);
+        } else {
+          setTickets(Array.isArray(ticketData) ? ticketData : [ticketData]);
+        }
+      }
+    } catch (err) {
+      setError('Failed to load tickets');
+    } finally {
+      setLoading(false);
     }
   };
-
-  if (loading) {
-    return (
-      <CustomerLayout>
-        <div className="flex justify-center items-center py-20">
-          <LoadingSpinner size="lg" />
-        </div>
-      </CustomerLayout>
-    );
-  }
 
   if (error) {
     return (

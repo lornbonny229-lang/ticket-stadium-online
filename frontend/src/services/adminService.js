@@ -32,6 +32,18 @@ export const getStadiums = async (params = {}) => {
 };
 
 /**
+ * Get single stadium by ID (admin)
+ */
+export const getStadiumById = async (id) => {
+  try {
+    const response = await api.get(`/admin/stadiums/${id}`);
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
  * Create new stadium
  * @param {object} stadiumData - Stadium data
  * @returns {Promise<{data: object|null, error: string|null}>}

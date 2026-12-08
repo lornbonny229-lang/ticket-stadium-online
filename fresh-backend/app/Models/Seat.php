@@ -15,6 +15,7 @@ class Seat extends Model
         'section',
         'seat_type',
         'status',
+        'price',
     ];
 
     public function stadium()

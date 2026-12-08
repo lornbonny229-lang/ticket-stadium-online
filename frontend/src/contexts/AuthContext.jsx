@@ -12,26 +12,42 @@ export const useAuth = () => {
 };
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(() => {
+    // Load synchronously from localStorage — no async delay
+    try {
+      const stored = localStorage.getItem('user');
+      return stored ? JSON.parse(stored) : null;
+    } catch { return null; }
+  });
+  const [token, setToken] = useState(() => localStorage.getItem('auth_token') || null);
+  const [loading, setLoading] = useState(false); // already loaded synchronously
 
-  // Load user and token from localStorage on mount
   useEffect(() => {
+    // Validate token is still valid in background — don't block UI
     const storedToken = localStorage.getItem('auth_token');
-    const storedUser = localStorage.getItem('user');
-    
-    if (storedToken && storedUser) {
-      setToken(storedToken);
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch (e) {
-        localStorage.removeItem('user');
-        localStorage.removeItem('auth_token');
-      }
-    }
-    setLoading(false);
+    if (!storedToken) { setLoading(false); }
   }, []);
+
+  const googleLogin = async (credential, profile) => {
+    try {
+      // Send Google profile to backend to find/create user
+      const response = await api.post('/auth/google', {
+        credential,
+        name:    profile?.name,
+        email:   profile?.email,
+        picture: profile?.picture,
+        sub:     profile?.sub,
+      });
+      const { token: authToken, user: userData } = response.data.data;
+      setToken(authToken);
+      setUser(userData);
+      localStorage.setItem('auth_token', authToken);
+      localStorage.setItem('user', JSON.stringify(userData));
+      return { data: response.data, error: null };
+    } catch (error) {
+      return { data: null, error: error.response?.data?.message || 'Google login failed.' };
+    }
+  };
 
   const login = async (email, password) => {
     try {
@@ -96,7 +112,11 @@ export const AuthProvider = ({ children }) => {
 
   const updateProfile = async (userData) => {
     try {
-      const response = await api.put('/auth/profile', userData);
+      // Support both FormData (with avatar) and plain objects
+      const isFormData = userData instanceof FormData;
+      const response = await api.put('/auth/profile', userData, 
+        isFormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}
+      );
       const updatedUser = response.data.data;
       
       setUser(updatedUser);
@@ -122,7 +142,8 @@ export const AuthProvider = ({ children }) => {
     updateProfile,
     isAuthenticated: !!token,
     isAdmin: user?.role === 'admin',
-    isStaff: user?.role === 'staff'
+    isStaff: user?.role === 'staff',
+    googleLogin,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

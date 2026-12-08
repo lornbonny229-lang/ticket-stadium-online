@@ -11,7 +11,6 @@ import {
   MapPin,
 } from 'lucide-react';
 import CustomerLayout from '../../layouts/CustomerLayout';
-import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import StadiumSeatMap from '../../components/StadiumSeatMap';
 import SeatPlanTable from '../../components/seating/SeatPlanTable';
 import VolleyballSeatMap from '../../components/seating/VolleyballSeatMap';
@@ -39,14 +38,23 @@ const SeatSelection = () => {
     setSelectionStorageReady(false);
 
     const fetchEventAndSeats = async () => {
+      const start = Date.now();
       try {
-        const { data: eventData } = await getEventById(id);
-        const response = await api.get(`/events/${id}/available-seats`);
-        const seatsData = response.data.data?.seats || response.data.data || [];
+        const { data: eventData, error: eventError } = await getEventById(id);
+        if (eventError || !eventData) {
+          if (active) toast.error('Event not found');
+          if (active) navigate('/events');
+          return;
+        }
+        // Handle both { data: { ... } } and { data: { data: { ... } } } shapes
+        const eventObj = eventData?.data?.id ? eventData.data : eventData?.data ?? eventData;
+
+        const response = await api.get(`/events/${id}/available-seats`, { timeout: 30000 });
+        const seatsData = response.data?.data?.seats ?? response.data?.data ?? [];
         const availableSeats = Array.isArray(seatsData) ? seatsData : [];
 
         if (!active) return;
-        setEvent(eventData.data);
+        setEvent(eventObj);
         setSeats(availableSeats);
 
         let storedSeatIds = [];
@@ -131,16 +139,6 @@ const SeatSelection = () => {
       state: { event, selectedSeats, totalAmount: calculateTotal() },
     });
   };
-
-  if (loading) {
-    return (
-      <CustomerLayout>
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <LoadingSpinner size="lg" />
-        </div>
-      </CustomerLayout>
-    );
-  }
 
   if (!event) {
     return (

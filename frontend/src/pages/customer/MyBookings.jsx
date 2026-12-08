@@ -18,6 +18,8 @@ const MyBookings = () => {
   }, []);
 
   const fetchBookings = async () => {
+    const start = Date.now();
+    setLoading(true);
     try {
       const response = await api.get('/bookings');
       const bookingsData = response.data.data?.data || response.data.data || [];
@@ -30,16 +32,6 @@ const MyBookings = () => {
       setLoading(false);
     }
   };
-
-  if (loading) {
-    return (
-      <CustomerLayout>
-        <div className="flex justify-center items-center min-h-[60vh]">
-          <LoadingSpinner size="lg" />
-        </div>
-      </CustomerLayout>
-    );
-  }
 
   return (
     <CustomerLayout>

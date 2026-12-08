@@ -3,7 +3,6 @@ import { FiEye, FiFilter, FiDollarSign } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import AdminLayout from '../../layouts/AdminLayout';
 import ProtectedRoute from '../../layouts/ProtectedRoute';
-import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Alert from '../../components/shared/Alert';
 import Modal from '../../components/shared/Modal';
 import StatusBadge from '../../components/shared/StatusBadge';
@@ -115,18 +114,6 @@ const BookingManagement = () => {
   const totalPages = Math.ceil(filteredBookings.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedBookings = filteredBookings.slice(startIndex, startIndex + itemsPerPage);
-
-  if (loading) {
-    return (
-      <ProtectedRoute adminOnly={true}>
-        <AdminLayout>
-          <div className="flex items-center justify-center min-h-[60vh]">
-            <LoadingSpinner size="lg" />
-          </div>
-        </AdminLayout>
-      </ProtectedRoute>
-    );
-  }
 
   return (
     <ProtectedRoute adminOnly={true}>

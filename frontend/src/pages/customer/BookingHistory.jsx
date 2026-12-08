@@ -27,17 +27,21 @@ const BookingHistory = () => {
   }, []);
 
   const fetchBookings = async () => {
+    const start = Date.now();
     setLoading(true);
     setError(null);
     
-    const { data, error: apiError } = await getBookings();
-    
-    setLoading(false);
-    
-    if (apiError) {
-      setError(apiError);
-    } else {
-      setBookings(data?.data || data || []);
+    try {
+      const { data, error: apiError } = await getBookings();
+      if (apiError) {
+        setError(apiError);
+      } else {
+        setBookings(data?.data || data || []);
+      }
+    } catch (err) {
+      setError('Failed to load bookings');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -64,16 +68,6 @@ const BookingHistory = () => {
   const handleViewTicket = (bookingId) => {
     navigate(`/tickets/${bookingId}`);
   };
-
-  if (loading) {
-    return (
-      <CustomerLayout>
-        <div className="flex justify-center items-center py-20">
-          <LoadingSpinner size="lg" />
-        </div>
-      </CustomerLayout>
-    );
-  }
 
   return (
     <CustomerLayout>
@@ -228,7 +222,7 @@ const BookingHistory = () => {
                           <button
                             onClick={() => handleCancelBooking(booking.id)}
                             disabled={cancellingId === booking.id}
-                            className="btn-danger text-sm py-2"
+                            className="btn-danger text-sm py-2 active:scale-[0.97] min-w-[140px]"
                           >
                             {cancellingId === booking.id ? (
                               <LoadingSpinner size="sm" />

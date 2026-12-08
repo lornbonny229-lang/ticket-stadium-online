@@ -23,9 +23,15 @@ use App\Http\Controllers\Api\Admin\PromotionalOfferController as AdminPromotiona
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\Admin\PaymentSettingsController;
 
+use App\Http\Controllers\Api\ContactController;
+
+// Contact messages (public submit)
+Route::post('/contact', [ContactController::class, 'store']);
+
 // Public routes
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/google', [AuthController::class, 'googleAuth']);
 Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
 Route::post('/auth/verify-reset-code', [AuthController::class, 'verifyResetCode']);
 Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
@@ -170,6 +176,11 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     Route::get('/settings/{key}', [\App\Http\Controllers\Api\Admin\SiteSettingController::class, 'show']);
     Route::put('/settings/{key}', [\App\Http\Controllers\Api\Admin\SiteSettingController::class, 'update']);
     Route::post('/settings/bulk-update', [\App\Http\Controllers\Api\Admin\SiteSettingController::class, 'bulkUpdate']);
+
+    // Contact Messages
+    Route::get('/contact-messages', [ContactController::class, 'index']);
+    Route::put('/contact-messages/{id}/read', [ContactController::class, 'markRead']);
+    Route::delete('/contact-messages/{id}', [ContactController::class, 'destroy']);
 
     // Payment Settings (Bakong / Telegram)
     Route::get('/payment-settings', [PaymentSettingsController::class, 'index']);

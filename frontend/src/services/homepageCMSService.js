@@ -25,13 +25,16 @@ export const getHomepageSection = async (id) => {
 export const createHomepageSection = async (formData) => {
   try {
     const response = await api.post('/admin/homepage/sections', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+      headers: { 'Content-Type': 'multipart/form-data' },
     });
     return { data: response.data, error: null };
   } catch (error) {
-    return { data: null, error: error.response?.data?.message || 'Failed to create section' };
+    const data = error.response?.data;
+    if (data?.errors) {
+      const messages = Object.values(data.errors).flat().join(', ');
+      return { data: null, error: messages };
+    }
+    return { data: null, error: data?.message || 'Failed to create section' };
   }
 };
 
@@ -174,3 +177,16 @@ export const getAllContent = async () => {
 
 // Alias for backward compatibility
 export const getPublicHomepageContent = getAllContent;
+
+// ===============================================
+// PROMOTIONAL OFFERS (Public)
+// ===============================================
+
+export const getPromotionalOffers = async () => {
+  try {
+    const response = await api.get('/promotional-offers');
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: error.response?.data?.message || 'Failed to fetch offers' };
+  }
+};

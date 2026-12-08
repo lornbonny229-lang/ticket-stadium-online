@@ -8,6 +8,7 @@ import InvoiceDownload from '../../components/shared/InvoiceDownload';
 import { getBookingById } from '../../services/bookingService';
 import { processPayment, generateKhqr, checkQrStatus } from '../../services/paymentService';
 import { useBooking } from '../../contexts/BookingContext';
+import { useNotifications } from '../../contexts/NotificationContext';
 import { formatCurrency } from '../../utils/formatCurrency';
 import toast from 'react-hot-toast';
 import {
@@ -21,6 +22,7 @@ const Payment = () => {
   const { bookingId } = useParams();
   const navigate = useNavigate();
   const { clearBooking } = useBooking();
+  const { addNotification } = useNotifications();
 
   const [booking, setBooking] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,14 +48,20 @@ const Payment = () => {
   }, [bookingId]);
 
   const fetchBooking = async () => {
+    const start = Date.now();
     setLoading(true);
     setError(null);
-    const { data, error: apiError } = await getBookingById(bookingId);
-    setLoading(false);
-    if (apiError) {
-      setError(apiError);
-    } else {
-      setBooking(data?.data || data);
+    try {
+      const { data, error: apiError } = await getBookingById(bookingId);
+      if (apiError) {
+        setError(apiError);
+      } else {
+        setBooking(data?.data || data);
+      }
+    } catch (err) {
+      setError('Failed to load booking');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -72,6 +80,18 @@ const Payment = () => {
     }, 1000);
   };
 
+  const triggerSuccessNotification = (bookingData) => {
+    const eventName = bookingData?.event?.event_name || 'your event';
+    const bookingNum = bookingData?.booking_number || `#${bookingId}`;
+    addNotification({
+      title: '🎉 Payment Confirmed!',
+      message: `Your booking ${bookingNum} for "${eventName}" is confirmed. Your ticket is ready.`,
+      icon: '🎫',
+      link: `/my-bookings/${bookingId}`,
+    });
+    toast.success('Payment successful! Your ticket is ready.');
+  };
+
   const startPolling = (bId) => {
     stopPolling();
     pollingRef.current = setInterval(async () => {
@@ -82,6 +102,7 @@ const Payment = () => {
         stopPolling();
         if (countdownRef.current) clearInterval(countdownRef.current);
         clearBooking();
+        triggerSuccessNotification(result?.booking || booking);
         setPaymentSuccess(true);
       }
     }, 5000);
@@ -124,6 +145,7 @@ const Payment = () => {
       stopPolling();
       if (countdownRef.current) clearInterval(countdownRef.current);
       clearBooking();
+      triggerSuccessNotification(data?.data?.booking || booking);
       setPaymentSuccess(true);
     }
   };
@@ -140,16 +162,6 @@ const Payment = () => {
     { id: 'WING', name: 'Wing', icon: IoPhonePortraitOutline, description: 'Pay with Wing account' },
     { id: 'CREDIT_CARD', name: 'Credit Card', icon: IoCardOutline, description: 'Pay with credit/debit card' }
   ];
-
-  if (loading) {
-    return (
-      <CustomerLayout>
-        <div className="flex justify-center items-center py-20">
-          <LoadingSpinner size="lg" />
-        </div>
-      </CustomerLayout>
-    );
-  }
 
   if (error || !booking) {
     return (
@@ -270,7 +282,7 @@ const Payment = () => {
                     <button
                       onClick={handleGenerateQr}
                       disabled={qrLoading}
-                      className="btn-primary w-full text-lg py-3"
+                      className="btn-primary w-full text-lg py-3 active:scale-[0.97] min-w-[140px]"
                     >
                       {qrLoading ? (
                         <div className="flex items-center justify-center gap-2">
@@ -320,7 +332,7 @@ const Payment = () => {
                       <button
                         onClick={handlePayment}
                         disabled={timeLeft <= 0 || processing}
-                        className="btn-primary w-full text-lg py-3"
+                        className="btn-primary w-full text-lg py-3 active:scale-[0.97] min-w-[140px]"
                       >
                         {processing ? (
                           <div className="flex items-center justify-center gap-2">
@@ -353,7 +365,7 @@ const Payment = () => {
                   <button
                     onClick={handlePayment}
                     disabled={processing}
-                    className="btn-primary w-full text-lg py-3"
+                    className="btn-primary w-full text-lg py-3 active:scale-[0.97] min-w-[140px]"
                   >
                     {processing ? (
                       <div className="flex items-center justify-center gap-2">

@@ -11,7 +11,7 @@ class StadiumController extends Controller
 {
     public function index()
     {
-        $stadiums = Stadium::withCount('events', 'seats')->get();
+        $stadiums = Stadium::withCount(['events', 'seats'])->get();
 
         return response()->json([
             'success' => true,

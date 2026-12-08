@@ -4,9 +4,9 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell
 } from 'recharts';
 import AdminLayout from '../../layouts/AdminLayout';
-import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { getDashboardStats } from '../../services/adminService';
 import { useNavigate } from 'react-router-dom';
+import api from '../../api/axios';
 
 /* ─────────────────────────────────────────────────────────────────
    SVG: Stadium aerial top-down view decoration
@@ -121,12 +121,45 @@ const ChartTip = ({ active, payload, label }) => {
    Main Dashboard
 ───────────────────────────────────────────────────────────────── */
 const AdminDashboard = () => {
-  const [stats, setStats]     = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError]     = useState(null);
+  const [stats, setStats]               = useState(null);
+  const [loading, setLoading]           = useState(true);
+  const [error, setError]               = useState(null);
+  const [messages, setMessages]         = useState([]);
+  const [unreadCount, setUnreadCount]   = useState(0);
+  const [msgLoading, setMsgLoading]     = useState(false);
+  const [expandedMsg, setExpandedMsg]   = useState(null);
   const navigate = useNavigate();
 
-  useEffect(() => { fetchStats(); }, []);
+  useEffect(() => { fetchStats(); fetchMessages(); }, []);
+
+  const fetchMessages = async () => {
+    setMsgLoading(true);
+    try {
+      const res = await api.get('/admin/contact-messages');
+      setMessages(res.data?.data?.messages || []);
+      setUnreadCount(res.data?.data?.unread || 0);
+    } catch { /* silent */ }
+    setMsgLoading(false);
+  };
+
+  const handleMarkRead = async (id) => {
+    try {
+      await api.put(`/admin/contact-messages/${id}/read`);
+      setMessages(prev => prev.map(m => m.id === id ? { ...m, is_read: true } : m));
+      setUnreadCount(prev => Math.max(0, prev - 1));
+    } catch { /* silent */ }
+  };
+
+  const handleDelete = async (id) => {
+    if (!confirm('Delete this message?')) return;
+    try {
+      await api.delete(`/admin/contact-messages/${id}`);
+      const deleted = messages.find(m => m.id === id);
+      setMessages(prev => prev.filter(m => m.id !== id));
+      if (deleted && !deleted.is_read) setUnreadCount(prev => Math.max(0, prev - 1));
+      if (expandedMsg === id) setExpandedMsg(null);
+    } catch { /* silent */ }
+  };
 
   const fetchStats = async () => {
     setLoading(true);
@@ -204,23 +237,6 @@ const AdminDashboard = () => {
       icon: '💰', color: '#fb923c', sub: 'Completed'
     },
   ];
-
-  /* ── loading ── */
-  if (loading) {
-    return (
-      <AdminLayout>
-        <div className="flex flex-col items-center justify-center min-h-[70vh] gap-5"
-          style={{ background: 'radial-gradient(ellipse at center, #0a2a1a 0%, #020c08 100%)' }}>
-          <div className="relative w-24 h-24">
-            <div className="absolute inset-0 rounded-full border-4 border-green-500/30 animate-ping" />
-            <div className="absolute inset-2 rounded-full border-4 border-green-400/50 animate-pulse" />
-            <div className="absolute inset-4 rounded-full bg-green-500/20 flex items-center justify-center text-3xl">🏟️</div>
-          </div>
-          <p className="text-green-400 font-bold text-lg tracking-widest uppercase">Loading Stadium…</p>
-        </div>
-      </AdminLayout>
-    );
-  }
 
   /* ── colours & fonts shared ── */
   const dark  = '#020c08';
@@ -605,6 +621,109 @@ const AdminDashboard = () => {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+        </div>
+
+        {/* ══════════════════════════════════════════════════════════════
+            CONTACT MESSAGES
+        ══════════════════════════════════════════════════════════════ */}
+        <div className="rounded-2xl overflow-hidden" style={{ background: card, border: `1px solid ${cardBorder}` }}>
+          {/* Header */}
+          <div className="px-6 py-4 flex items-center justify-between"
+            style={{ borderBottom: `1px solid ${cardBorder}`, background: '#071a0f' }}>
+            <h3 className="text-base font-bold text-white flex items-center gap-2">
+              ✉️ <span style={{ color: '#38bdf8' }}>Contact</span>&nbsp;Messages
+              {unreadCount > 0 && (
+                <span className="ml-1 px-2 py-0.5 rounded-full text-xs font-black animate-pulse"
+                  style={{ background: '#ef444420', color: '#f87171', border: '1px solid #ef444433' }}>
+                  {unreadCount} new
+                </span>
+              )}
+            </h3>
+            <button onClick={fetchMessages}
+              className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-105"
+              style={{ color: '#38bdf8', background: '#38bdf815', border: '1px solid #38bdf833' }}>
+              ↻ Refresh
+            </button>
+          </div>
+
+          {msgLoading ? (
+            <div className="flex justify-center py-10"><LoadingSpinner size="md"/></div>
+          ) : messages.length === 0 ? (
+            <div className="text-center py-16">
+              <div className="text-5xl mb-3">📭</div>
+              <p className="text-gray-500 font-medium">No messages yet</p>
+              <p className="text-xs text-gray-600 mt-1">Messages from the Contact Us page will appear here</p>
+            </div>
+          ) : (
+            <div className="divide-y" style={{ borderColor: cardBorder }}>
+              {messages.map(msg => (
+                <div key={msg.id}
+                  className="px-6 py-4 transition-colors"
+                  style={{ background: !msg.is_read ? '#38bdf808' : 'transparent' }}>
+                  <div className="flex items-start justify-between gap-4">
+                    {/* Left — sender info */}
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                      {/* Avatar */}
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm flex-shrink-0"
+                        style={{ background: !msg.is_read ? '#38bdf820' : '#ffffff10', color: !msg.is_read ? '#38bdf8' : '#6b7280' }}>
+                        {msg.name?.[0]?.toUpperCase() || '?'}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-black text-white text-sm">{msg.name}</span>
+                          {!msg.is_read && (
+                            <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: '#38bdf8' }}/>
+                          )}
+                          {msg.subject && (
+                            <span className="text-xs px-2 py-0.5 rounded-full"
+                              style={{ background: '#38bdf815', color: '#38bdf8', border: '1px solid #38bdf833' }}>
+                              {msg.subject}
+                            </span>
+                          )}
+                        </div>
+                        <a href={`mailto:${msg.email}`}
+                          className="text-xs text-gray-400 hover:text-blue-400 transition-colors">{msg.email}</a>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {new Date(msg.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                        {/* Message preview / expanded */}
+                        <p className={`text-sm text-gray-300 mt-2 leading-relaxed ${expandedMsg === msg.id ? '' : 'line-clamp-2'}`}>
+                          {msg.message}
+                        </p>
+                        {msg.message.length > 120 && (
+                          <button onClick={() => setExpandedMsg(expandedMsg === msg.id ? null : msg.id)}
+                            className="text-xs font-bold mt-1 hover:underline"
+                            style={{ color: '#38bdf8' }}>
+                            {expandedMsg === msg.id ? 'Show less' : 'Read more'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {/* Right — actions */}
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {!msg.is_read && (
+                        <button onClick={() => handleMarkRead(msg.id)}
+                          className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-105"
+                          style={{ color: '#4ade80', background: '#4ade8015', border: '1px solid #4ade8033' }}>
+                          Mark read
+                        </button>
+                      )}
+                      <a href={`mailto:${msg.email}?subject=Re: ${encodeURIComponent(msg.subject || 'Your message')}`}
+                        className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-105"
+                        style={{ color: '#38bdf8', background: '#38bdf815', border: '1px solid #38bdf833' }}>
+                        Reply ✉️
+                      </a>
+                      <button onClick={() => handleDelete(msg.id)}
+                        className="text-xs font-bold px-3 py-1.5 rounded-lg transition-all hover:scale-105"
+                        style={{ color: '#f87171', background: '#f8717115', border: '1px solid #f8717133' }}>
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

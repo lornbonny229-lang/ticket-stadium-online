@@ -4,6 +4,7 @@ import AdminLayout from '../../layouts/AdminLayout';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { getAdminSettings, bulkUpdateSettings } from '../../services/siteSettingsService';
 
+
 /**
  * Site Settings Page - Font, Colors, Typography
  */
@@ -130,16 +131,6 @@ const SiteSettings = () => {
     };
     setFormData(defaults);
   };
-
-  if (loading) {
-    return (
-      <AdminLayout>
-        <div className="flex justify-center items-center h-64">
-          <LoadingSpinner size="lg" />
-        </div>
-      </AdminLayout>
-    );
-  }
 
   return (
     <AdminLayout>

@@ -7,6 +7,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { BookingProvider } from './contexts/BookingContext';
 import { NotificationProvider } from './contexts/NotificationContext';
+import { LanguageProvider } from './contexts/LanguageContext';
 
 // Layouts
 import ProtectedRoute from './layouts/ProtectedRoute';
@@ -22,6 +23,7 @@ import Events from './pages/customer/Events';
 import EventDetail from './pages/customer/EventDetail';
 import SeatSelection from './pages/customer/SeatSelection';
 import AboutUs from './pages/AboutUs';
+import ContactUs from './pages/ContactUs';
 import Checkout from './pages/customer/Checkout';
 import BookingSuccess from './pages/customer/BookingSuccess';
 import MyBookings from './pages/customer/MyBookings';
@@ -68,6 +70,7 @@ function App() {
   return (
     <AuthProvider>
       <ThemeProvider>
+        <LanguageProvider>
         <BookingProvider>
           <NotificationProvider>
             <BrowserRouter
@@ -95,6 +98,7 @@ function App() {
               <Route path="/events" element={<Events />} />
               <Route path="/events/:id" element={<EventDetail />} />
               <Route path="/about" element={<AboutUs />} />
+              <Route path="/contact" element={<ContactUs />} />
               
               {/* PROTECTED CUSTOMER ROUTES */}
               <Route
@@ -365,6 +369,7 @@ function App() {
           </BrowserRouter>
         </NotificationProvider>
       </BookingProvider>
+        </LanguageProvider>
     </ThemeProvider>
   </AuthProvider>
   );

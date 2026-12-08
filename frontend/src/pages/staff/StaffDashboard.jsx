@@ -136,18 +136,6 @@ const StaffDashboard = () => {
     }
   ];
 
-  if (loading) {
-    return (
-      <ProtectedRoute staffOnly={true}>
-        <StaffLayout>
-          <div className="flex items-center justify-center min-h-[60vh]">
-            <LoadingSpinner size="lg" />
-          </div>
-        </StaffLayout>
-      </ProtectedRoute>
-    );
-  }
-
   return (
     <ProtectedRoute staffOnly={true}>
       <StaffLayout>

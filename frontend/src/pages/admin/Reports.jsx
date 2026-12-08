@@ -1,53 +1,53 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FiBarChart2, FiDownload } from 'react-icons/fi';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import toast from 'react-hot-toast';
 import jsPDF from 'jspdf';
-import 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import AdminLayout from '../../layouts/AdminLayout';
 import ProtectedRoute from '../../layouts/ProtectedRoute';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Alert from '../../components/shared/Alert';
 import { getReports } from '../../services/adminService';
 
+const today = new Date().toISOString().split('T')[0];
+const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+
 const Reports = () => {
   const [reportType, setReportType] = useState('daily');
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
+  const [fromDate, setFromDate] = useState(thirtyDaysAgo);
+  const [toDate, setToDate] = useState(today);
   const [reportData, setReportData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const handleGenerateReport = async () => {
-    if (!fromDate || !toDate) {
-      toast.error('Please select both from and to dates');
-      return;
-    }
+  // Auto-load report on mount
+  useEffect(() => {
+    const loadInitial = async () => {
+      setLoading(true);
+      setError(null);
+      const { data, error: err } = await getReports('daily', { from: thirtyDaysAgo, to: today });
+      setLoading(false);
+      if (err) { setError(err); setReportData(null); }
+      else { setReportData(data?.data || data); }
+    };
+    loadInitial();
+  }, []);
 
-    if (new Date(fromDate) > new Date(toDate)) {
-      toast.error('From date must be before to date');
-      return;
-    }
-
+  const fetchReport = async (type, from, to) => {
     setLoading(true);
     setError(null);
-
-    const params = {
-      from: fromDate,
-      to: toDate
-    };
-
-    const { data, error: err } = await getReports(reportType, params);
-    
+    const { data, error: err } = await getReports(type, { from, to });
     setLoading(false);
+    if (err) { setError(err); setReportData(null); }
+    else { setReportData(data?.data || data); }  // unwrap { success, data: { data, summary } }
+  };
 
-    if (err) {
-      setError(err);
-      setReportData(null);
-    } else {
-      setReportData(data);
-      toast.success('Report generated successfully');
-    }
+  const handleGenerateReport = async () => {
+    if (!fromDate || !toDate) { toast.error('Please select both from and to dates'); return; }
+    if (new Date(fromDate) > new Date(toDate)) { toast.error('From date must be before to date'); return; }
+    await fetchReport(reportType, fromDate, toDate);
+    toast.success('Report generated successfully');
   };
 
   const handleExportPDF = () => {
@@ -90,7 +90,8 @@ const Reports = () => {
     }
 
     // Add table
-    doc.autoTable({
+    let finalY = 100;
+    autoTable(doc, {
       startY: 60,
       head: headers,
       body: tableData,
@@ -103,11 +104,11 @@ const Reports = () => {
       styles: {
         fontSize: 10,
         cellPadding: 5
-      }
+      },
+      didDrawPage: (d) => { finalY = d.cursor.y; }
     });
 
     // Summary
-    const finalY = doc.lastAutoTable.finalY || 60;
     doc.setFontSize(14);
     doc.setFont(undefined, 'bold');
     

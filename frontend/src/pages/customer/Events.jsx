@@ -4,7 +4,6 @@ import CustomerLayout from '../../layouts/CustomerLayout';
 import EventCard from '../../components/shared/EventCard';
 import SearchBar from '../../components/shared/SearchBar';
 import Pagination from '../../components/shared/Pagination';
-import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { getEvents, getStadiums } from '../../services/eventService';
 import { IoFilterOutline } from 'react-icons/io5';
 
@@ -40,7 +39,7 @@ const Events = () => {
     // Debounce API calls - wait 300ms after filters/page change
     const timeoutId = setTimeout(() => {
       fetchEvents();
-    }, 300);
+    }, 100);
     
     return () => clearTimeout(timeoutId);
   }, [filters.search, filters.stadium_id, filters.sport_type, filters.date, filters.status, pagination.currentPage]);
@@ -64,6 +63,7 @@ const Events = () => {
   };
 
   const fetchEvents = async () => {
+    const start = Date.now();
     setLoading(true);
     setError(null);
     
@@ -266,11 +266,7 @@ const Events = () => {
       </div>
 
       {/* Events Grid */}
-      {loading ? (
-        <div className="flex justify-center items-center py-20">
-          <LoadingSpinner size="lg" />
-        </div>
-      ) : error ? (
+      {error ? (
         <div className="text-center py-20">
           <p className="text-red-600 dark:text-red-400 text-lg">{error}</p>
           <button 

@@ -3,7 +3,6 @@ import { FiPlus, FiEdit2, FiTrash2, FiImage, FiEye, FiEyeOff } from 'react-icons
 import toast from 'react-hot-toast';
 import AdminLayout from '../../layouts/AdminLayout';
 import ProtectedRoute from '../../layouts/ProtectedRoute';
-import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Alert from '../../components/shared/Alert';
 import {
   getHeroBannersAdmin,
@@ -179,11 +178,7 @@ const HeroBanners = () => {
           {error && <Alert type="error" message={error} onClose={() => setError(null)} />}
 
           {/* Banners List */}
-          {loading ? (
-            <div className="flex justify-center py-12">
-              <LoadingSpinner size="lg" />
-            </div>
-          ) : banners.length === 0 ? (
+          {banners.length === 0 ? (
             <div className="bg-white dark:bg-gray-800 rounded-xl p-12 text-center border border-gray-200 dark:border-gray-700">
               <FiImage className="mx-auto text-gray-400 mb-4" size={48} />
               <p className="text-gray-500 dark:text-gray-400 mb-4">No banners yet</p>

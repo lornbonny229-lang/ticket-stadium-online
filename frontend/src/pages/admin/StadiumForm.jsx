@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import AdminLayout from '../../layouts/AdminLayout';
 import ProtectedRoute from '../../layouts/ProtectedRoute';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
-import { getStadiums, createStadium, updateStadium } from '../../services/adminService';
+import { getStadiums, getStadiumById, createStadium, updateStadium } from '../../services/adminService';
 
 const StadiumForm = () => {
   const { id } = useParams();
@@ -30,13 +30,13 @@ const StadiumForm = () => {
 
   const fetchStadiumData = async () => {
     setFetchLoading(true);
-    const { data, error } = await getStadiums();
+    // Fetch the specific stadium directly by ID instead of fetching all
+    const { data, error } = await getStadiumById(id);
     if (error) {
       toast.error(error);
       navigate('/admin/stadiums');
     } else {
-      const stadiums = data.stadiums || data || [];
-      const stadium = stadiums.find(s => s.id === parseInt(id));
+      const stadium = data?.data || data;
       if (stadium) {
         setFormData({
           stadium_name: stadium.stadium_name || '',
@@ -110,18 +110,6 @@ const StadiumForm = () => {
       navigate('/admin/stadiums');
     }
   };
-
-  if (fetchLoading) {
-    return (
-      <ProtectedRoute adminOnly={true}>
-        <AdminLayout>
-          <div className="flex items-center justify-center min-h-[60vh]">
-            <LoadingSpinner size="lg" />
-          </div>
-        </AdminLayout>
-      </ProtectedRoute>
-    );
-  }
 
   return (
     <ProtectedRoute adminOnly={true}>

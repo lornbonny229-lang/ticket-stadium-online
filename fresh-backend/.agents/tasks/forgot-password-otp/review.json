@@ -1,0 +1,22 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "B1",
+      "severity": "blocker",
+      "file": "app/Http/Controllers/Api/AuthController.php",
+      "method": "verifyResetCode",
+      "description": "Expiry check `now()->diffInMinutes($record->created_at) > 10` is fragile against timezone mismatch. When SQLite stores `created_at` as a bare string via `now()` and Carbon parses it without an explicit timezone, the diff can resolve to a large number even for a fresh token, causing valid codes to be rejected as expired. Use `Carbon::parse($record->created_at)->addMinutes(10)->isPast()` instead.",
+      "consequence": "Valid OTP codes entered within 10 minutes may be rejected with 'Reset code has expired', making the feature non-functional on SQLite or any environment with timezone offset between app and DB."
+    },
+    {
+      "id": "B2",
+      "severity": "blocker",
+      "file": "app/Http/Controllers/Api/AuthController.php",
+      "method": "resetPassword",
+      "description": "No expiry check on the long reset token. After verifyResetCode swaps the 6-digit code for a Str::random(60) token, resetPassword looks up the record by email+token only. The original created_at is never checked, so the token remains valid indefinitely. Add `Carbon::parse($record->created_at)->addMinutes(10)->isPast()` check and delete the record on expiry.",
+      "consequence": "A leaked or intercepted reset_token (browser history, network log, compromised session) can be used to take over the account with no time limit."
+    }
+  ],
+  "reviewDoc": "c:\\Users\\USER\\Desktop\\ticket stadium online\\fresh-backend\\.agents\\tasks\\forgot-password-otp\\review.md"
+}

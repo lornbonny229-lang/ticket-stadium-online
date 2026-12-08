@@ -4,7 +4,6 @@ import { FiPlus, FiEdit, FiTrash2, FiMapPin, FiUsers, FiZap } from 'react-icons/
 import toast from 'react-hot-toast';
 import AdminLayout from '../../layouts/AdminLayout';
 import ProtectedRoute from '../../layouts/ProtectedRoute';
-import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Alert from '../../components/shared/Alert';
 import Modal from '../../components/shared/Modal';
 import { getStadiums, deleteStadium } from '../../services/adminService';
@@ -50,16 +49,6 @@ const StadiumList = () => {
     else { toast.success('Stadium deleted'); fetchStadiums(); }
     setDeleteModal({ isOpen: false, stadium: null });
   };
-
-  if (loading) return (
-    <ProtectedRoute adminOnly>
-      <AdminLayout>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <LoadingSpinner size="lg" />
-        </div>
-      </AdminLayout>
-    </ProtectedRoute>
-  );
 
   return (
     <ProtectedRoute adminOnly>

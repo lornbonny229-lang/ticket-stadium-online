@@ -3,7 +3,6 @@ import { FiEdit, FiShield, FiLock, FiUnlock } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import AdminLayout from '../../layouts/AdminLayout';
 import ProtectedRoute from '../../layouts/ProtectedRoute';
-import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Alert from '../../components/shared/Alert';
 import Modal from '../../components/shared/Modal';
 import { getUsers, toggleBlockUser, updateUser } from '../../services/adminService';
@@ -135,18 +134,6 @@ const UserManagement = () => {
       day: 'numeric'
     });
   };
-
-  if (loading) {
-    return (
-      <ProtectedRoute adminOnly={true}>
-        <AdminLayout>
-          <div className="flex items-center justify-center min-h-[60vh]">
-            <LoadingSpinner size="lg" />
-          </div>
-        </AdminLayout>
-      </ProtectedRoute>
-    );
-  }
 
   return (
     <ProtectedRoute adminOnly={true}>

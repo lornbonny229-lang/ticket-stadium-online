@@ -5,16 +5,67 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use App\Mail\PasswordResetCode;
+use Carbon\Carbon;
 
 class AuthController extends Controller
 {
+    public function googleAuth(Request $request)
+    {
+        try {
+            // Accept either a JWT credential or a plain profile from userinfo API
+            $email  = $request->input('email');
+            $name   = $request->input('name', 'Google User');
+            $avatar = $request->input('picture');
+
+            // If credential JWT was sent instead, decode it
+            if (!$email && $request->has('credential')) {
+                $parts = explode('.', $request->credential);
+                if (count($parts) === 3) {
+                    $payload = json_decode(base64_decode(str_pad(strtr($parts[1], '-_', '+/'), strlen($parts[1]) % 4, '=', STR_PAD_RIGHT)), true);
+                    $email  = $payload['email'] ?? null;
+                    $name   = $payload['name'] ?? $payload['given_name'] ?? 'Google User';
+                    $avatar = $payload['picture'] ?? null;
+                }
+            }
+
+            if (!$email) {
+                return response()->json(['success' => false, 'message' => 'Could not get email from Google'], 422);
+            }
+
+            // Find or create user
+            $user = User::where('email', $email)->first();
+            if (!$user) {
+                $user = User::create([
+                    'name'     => $name,
+                    'email'    => $email,
+                    'password' => Hash::make(Str::random(32)),
+                    'role'     => 'customer',
+                    'avatar'   => $avatar,
+                    'phone'    => null,
+                ]);
+            } elseif ($avatar && !$user->avatar) {
+                $user->update(['avatar' => $avatar]);
+            }
+
+            $token = $user->createToken('auth_token')->plainTextToken;
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Google login successful',
+                'data'    => ['user' => $user->fresh(), 'token' => $token],
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => 'Google authentication failed: ' . $e->getMessage()], 500);
+        }
+    }
+
     public function register(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -55,7 +106,7 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'email' => 'required|email',
+            'email'    => 'required|email',
             'password' => 'required',
         ]);
 
@@ -63,27 +114,34 @@ class AuthController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Validation error',
-                'errors' => $validator->errors()
+                'errors'  => $validator->errors()
             ], 422);
         }
 
-        if (!Auth::attempt($request->only('email', 'password'))) {
+        // Find user and verify password manually — no session needed
+        $user = User::where('email', $request->email)->first();
+
+        if (!$user || !Hash::check($request->password, $user->password)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid credentials'
             ], 401);
         }
 
-        $user = User::where('email', $request->email)->firstOrFail();
+        // Check if user is blocked
+        if (isset($user->is_blocked) && $user->is_blocked) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Your account has been suspended.'
+            ], 403);
+        }
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
             'success' => true,
             'message' => 'Login successful',
-            'data' => [
-                'user' => $user,
-                'token' => $token
-            ]
+            'data'    => ['user' => $user, 'token' => $token]
         ]);
     }
 
@@ -133,9 +191,10 @@ class AuthController extends Controller
         $user = $request->user();
 
         $validator = Validator::make($request->all(), [
-            'name' => 'sometimes|string|max:255',
-            'phone' => 'sometimes|nullable|string|max:20',
-            'email' => 'sometimes|email|unique:users,email,' . $user->id,
+            'name'   => 'sometimes|string|max:255',
+            'phone'  => 'sometimes|nullable|string|max:20',
+            'email'  => 'sometimes|email|unique:users,email,' . $user->id,
+            'avatar' => 'sometimes|nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
         ]);
 
         if ($validator->fails()) {
@@ -146,7 +205,25 @@ class AuthController extends Controller
             ], 422);
         }
 
-        $user->update($request->only(['name', 'phone', 'email']));
+        $data = $request->only(['name', 'phone', 'email']);
+
+        // Handle avatar upload
+        if ($request->hasFile('avatar')) {
+            // Delete old avatar if exists
+            if ($user->avatar && file_exists(public_path($user->avatar))) {
+                unlink(public_path($user->avatar));
+            }
+            // Ensure directory exists
+            if (!file_exists(public_path('uploads/avatars'))) {
+                mkdir(public_path('uploads/avatars'), 0775, true);
+            }
+            $image    = $request->file('avatar');
+            $filename = 'avatar_' . $user->id . '_' . time() . '.' . $image->getClientOriginalExtension();
+            $image->move(public_path('uploads/avatars'), $filename);
+            $data['avatar'] = '/uploads/avatars/' . $filename;
+        }
+
+        $user->update($data);
 
         return response()->json([
             'success' => true,
@@ -216,8 +293,8 @@ class AuthController extends Controller
             ], 422);
         }
 
-        // Expire after 10 minutes
-        if (now()->diffInMinutes($record->created_at) > 10) {
+        // Expire after 10 minutes (Carbon::parse handles SQLite bare strings safely)
+        if (Carbon::parse($record->created_at)->addMinutes(10)->isPast()) {
             DB::table('password_reset_tokens')->where('email', $request->email)->delete();
             return response()->json([
                 'success' => false,
@@ -264,6 +341,15 @@ class AuthController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid or expired reset token.'
+            ], 422);
+        }
+
+        // Reset token also expires after 10 minutes (same window as the OTP)
+        if (Carbon::parse($record->created_at)->addMinutes(10)->isPast()) {
+            DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+            return response()->json([
+                'success' => false,
+                'message' => 'Reset token has expired. Please start the process again.'
             ], 422);
         }
 

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '../../layouts/AdminLayout';
 import ProtectedRoute from '../../layouts/ProtectedRoute';
-import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { FiPlus, FiEdit2, FiTrash2, FiEye, FiEyeOff, FiImage, FiSave, FiX } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import {
@@ -133,6 +132,11 @@ const HomepageSections = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    if (!formData.section_key.trim()) {
+      toast.error('Section Key is required (e.g. hero, about, footer)');
+      return;
+    }
+
     const data = new FormData();
     data.append('section_key', formData.section_key);
     data.append('title', formData.title);
@@ -207,9 +211,7 @@ const HomepageSections = () => {
           </div>
 
           {/* Sections List */}
-          {loading ? (
-            <LoadingSpinner />
-          ) : sections.length === 0 ? (
+          {sections.length === 0 ? (
             <div className="card text-center py-12">
               <FiImage className="mx-auto text-6xl text-gray-400 mb-4" />
               <p className="text-gray-600 dark:text-gray-400">
@@ -335,20 +337,25 @@ const HomepageSections = () => {
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                  {/* Section Key */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Section Key * (e.g., hero, about, footer)
+                  {/* Section Key — shown prominently at top */}
+                  <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+                    <label className="block text-sm font-bold text-blue-700 dark:text-blue-300 mb-2">
+                      Section Key * — must be unique (e.g. hero, about, footer, features)
                     </label>
                     <input
                       type="text"
                       value={formData.section_key}
-                      onChange={(e) => setFormData({ ...formData, section_key: e.target.value })}
+                      onChange={(e) => setFormData({ ...formData, section_key: e.target.value.toLowerCase().replace(/\s+/g, '_') })}
                       className="input-field"
-                      placeholder="hero"
+                      placeholder="e.g. about"
                       required
                       disabled={!!editingSection}
                     />
+                    {!editingSection && (
+                      <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                        Only lowercase letters, numbers and underscores. Must not already exist.
+                      </p>
+                    )}
                   </div>
 
                   {/* Title */}

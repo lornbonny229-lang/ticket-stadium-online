@@ -166,7 +166,7 @@ const ForgotPassword = () => {
     setLoading(false);
     if (error) { setApiError(error); return; }
     setSuccess(true);
-    setTimeout(() => navigate('/login'), 2000);
+    setTimeout(() => navigate('/login'), 1000);
   };
 
   const strength = password ? getStrength(password) : null;

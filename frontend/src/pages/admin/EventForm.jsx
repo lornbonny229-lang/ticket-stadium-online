@@ -210,18 +210,6 @@ const EventForm = () => {
     }
   };
 
-  if (fetchLoading) {
-    return (
-      <ProtectedRoute adminOnly={true}>
-        <AdminLayout>
-          <div className="flex items-center justify-center min-h-[60vh]">
-            <LoadingSpinner size="lg" />
-          </div>
-        </AdminLayout>
-      </ProtectedRoute>
-    );
-  }
-
   return (
     <ProtectedRoute adminOnly={true}>
       <AdminLayout>

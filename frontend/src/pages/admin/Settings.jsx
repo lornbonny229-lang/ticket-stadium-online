@@ -4,6 +4,7 @@ import AdminLayout from '../../layouts/AdminLayout';
 import ProtectedRoute from '../../layouts/ProtectedRoute';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import Alert from '../../components/shared/Alert';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { 
   FiSettings, 
   FiGlobe, 
@@ -22,6 +23,7 @@ import toast from 'react-hot-toast';
 import api from '../../api/axios';
 
 const Settings = () => {
+  const { lang, switchLanguage } = useLanguage();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('general');
@@ -110,9 +112,6 @@ const Settings = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      // Simulate API call (you'll implement the actual backend endpoint)
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
       // Save to localStorage for now
       localStorage.setItem('adminSettings', JSON.stringify({
         general: generalSettings,
@@ -325,13 +324,17 @@ const Settings = () => {
                           Language
                         </label>
                         <select
-                          value={generalSettings.language}
-                          onChange={(e) => setGeneralSettings({...generalSettings, language: e.target.value})}
+                          value={lang}
+                          onChange={(e) => {
+                            switchLanguage(e.target.value);
+                            setGeneralSettings({...generalSettings, language: e.target.value});
+                          }}
                           className="input-field"
                         >
-                          <option value="en">English</option>
-                          <option value="km">Khmer</option>
+                          <option value="en">🇺🇸 English</option>
+                          <option value="km">🇰🇭 ភាសាខ្មែរ (Khmer)</option>
                         </select>
+                        <p className="text-xs text-gray-500 mt-1">Changes apply instantly across the whole website</p>
                       </div>
 
                       <div>

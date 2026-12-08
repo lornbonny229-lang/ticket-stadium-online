@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import CustomerLayout from '../../layouts/CustomerLayout';
-import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import StatusBadge from '../../components/shared/StatusBadge';
 import BackButton from '../../components/shared/BackButton';
 import { getEventById } from '../../services/eventService';
@@ -33,28 +32,32 @@ const EventDetail = () => {
   }, [id]);
 
   const fetchEventDetails = async () => {
+    const start = Date.now();
     setLoading(true);
     setError(null);
     
-    const { data: eventData, error: eventError } = await getEventById(id);
-    
-    if (eventError) {
-      setError(eventError);
-      setLoading(false);
-      return;
-    }
-    
-    setEvent(eventData?.data || eventData);
-    
-    // Fetch available seats count
-    if (eventData?.data?.id || eventData?.id) {
-      const { data: seatData } = await getAvailableSeatCount(eventData?.data?.id || eventData?.id);
-      if (seatData) {
-        setAvailableSeats(seatData.available_seats || seatData.count || 0);
+    try {
+      const { data: eventData, error: eventError } = await getEventById(id);
+      
+      if (eventError) {
+        setError(eventError);
+        return;
       }
+      
+      setEvent(eventData?.data || eventData);
+      
+      // Fetch available seats count
+      if (eventData?.data?.id || eventData?.id) {
+        const { data: seatData } = await getAvailableSeatCount(eventData?.data?.id || eventData?.id);
+        if (seatData) {
+          setAvailableSeats(seatData.available_seats || seatData.count || 0);
+        }
+      }
+    } catch (err) {
+      setError('Failed to load event');
+    } finally {
+      setLoading(false);
     }
-    
-    setLoading(false);
   };
 
   const handleSelectSeats = () => {
@@ -62,16 +65,6 @@ const EventDetail = () => {
       navigate(`/events/${id}/seats`);
     }
   };
-
-  if (loading) {
-    return (
-      <CustomerLayout>
-        <div className="flex justify-center items-center py-20">
-          <LoadingSpinner size="lg" />
-        </div>
-      </CustomerLayout>
-    );
-  }
 
   if (error || !event) {
     return (

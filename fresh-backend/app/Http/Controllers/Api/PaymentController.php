@@ -117,7 +117,10 @@ class PaymentController extends Controller
             // Send Telegram notification
             try {
                 $telegramService = new TelegramService();
-                $telegramService->sendBookingConfirmation($booking);
+                $sent = $telegramService->sendBookingConfirmation($booking);
+                if (!$sent) {
+                    Log::warning('Telegram notification returned false for booking ' . $booking->id);
+                }
             } catch (\Exception $e) {
                 Log::error('Telegram notification failed: ' . $e->getMessage());
             }

@@ -3,11 +3,13 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { FiMapPin, FiSun, FiMoon, FiMenu, FiX, FiUser, FiLogOut } from 'react-icons/fi';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import NotificationBell from '../components/shared/NotificationBell';
 
 const Header = () => {
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
+  const { lang, switchLanguage, t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -50,7 +52,7 @@ const Header = () => {
                               : 'text-gray-600 hover:text-gray-950 dark:text-gray-300 dark:hover:text-white'
               }`}
               style={{ transition: 'color 0.1s ease, background-color 0.1s ease' }}>
-              Home
+              {t('home')}
             </Link>
             <Link to="/events"
               className={`rounded-full px-3 py-2 text-sm font-semibold ${
@@ -58,7 +60,7 @@ const Header = () => {
                                     : 'text-gray-600 hover:text-gray-950 dark:text-gray-300 dark:hover:text-white'
               }`}
               style={{ transition: 'color 0.1s ease, background-color 0.1s ease' }}>
-              Events
+              {t('events')}
             </Link>
             <Link to="/about"
               className={`rounded-full px-3 py-2 text-sm font-semibold ${
@@ -66,8 +68,26 @@ const Header = () => {
                                    : 'text-gray-600 hover:text-gray-950 dark:text-gray-300 dark:hover:text-white'
               }`}
               style={{ transition: 'color 0.1s ease, background-color 0.1s ease' }}>
-              About
+              {t('about')}
             </Link>
+            <Link to="/contact"
+              className={`rounded-full px-3 py-2 text-sm font-semibold ${
+                isActive('/contact') ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                     : 'text-gray-600 hover:text-gray-950 dark:text-gray-300 dark:hover:text-white'
+              }`}
+              style={{ transition: 'color 0.1s ease, background-color 0.1s ease' }}>
+              {t('contact')}
+            </Link>
+
+            {/* Language Toggle */}
+            <button
+              onClick={() => switchLanguage(lang === 'en' ? 'km' : 'en')}
+              className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-black transition-all hover:scale-105"
+              style={{ background: lang === 'km' ? '#0d7a5520' : '#f3f4f6', color: lang === 'km' ? '#0d7a55' : '#374151', border: lang === 'km' ? '1.5px solid #0d7a5540' : '1.5px solid #e5e7eb' }}
+              title="Switch language"
+            >
+              {lang === 'en' ? '🇰🇭 KH' : '🇺🇸 EN'}
+            </button>
 
             {/* Theme Toggle */}
             <button
@@ -85,31 +105,22 @@ const Header = () => {
             {user ? (
               <div className="flex items-center gap-4">
                 <span className="text-gray-700 dark:text-gray-300">
-                  Welcome, <span className="font-semibold">{user.name}</span>
+                  {t('welcome')}, <span className="font-semibold">{user.name}</span>
                 </span>
-                <Link 
-                  to="/profile" 
-                  className="flex items-center gap-2 text-gray-700 transition-colors hover:text-emerald-700 dark:text-gray-300 dark:hover:text-emerald-400"
-                >
+                <Link to="/profile"
+                  className="flex items-center gap-2 text-gray-700 transition-colors hover:text-emerald-700 dark:text-gray-300 dark:hover:text-emerald-400">
                   <FiUser size={18} />
-                  <span>Profile</span>
+                  <span>{t('profile')}</span>
                 </Link>
-                <button
-                  onClick={handleLogout}
-                  className="flex items-center gap-2 btn-secondary"
-                >
+                <button onClick={handleLogout} className="flex items-center gap-2 btn-secondary">
                   <FiLogOut size={18} />
-                  <span>Logout</span>
+                  <span>{t('logout')}</span>
                 </button>
               </div>
             ) : (
               <div className="flex items-center gap-3">
-                <Link to="/login" className="btn-secondary">
-                  Login
-                </Link>
-                <Link to="/register" className="btn-primary">
-                  Register
-                </Link>
+                <Link to="/login" className="btn-secondary">{t('login')}</Link>
+                <Link to="/register" className="btn-primary">{t('register')}</Link>
               </div>
             )}
           </div>
@@ -170,6 +181,17 @@ const Header = () => {
                 }`}
               >
                 About
+              </Link>
+              <Link
+                to="/contact"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={`font-medium transition-colors ${
+                  isActive('/contact')
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-gray-700 dark:text-gray-300'
+                }`}
+              >
+                Contact
               </Link>
 
               {user ? (

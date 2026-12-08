@@ -17,53 +17,27 @@ export const validateEmail = (email) => {
 };
 
 /**
- * Validate phone number
- * @param {string} phone - Phone number to validate
- * @returns {object} {valid: boolean, error: string}
+ * Validate phone number — optional field
  */
 export const validatePhone = (phone) => {
-  if (!phone) {
-    return { valid: false, error: 'Phone number is required' };
+  if (!phone) return { valid: true, error: '' }; // optional
+  const cleanPhone = phone.replace(/[\s\-\(\)\+]/g, '');
+  if (!/^\d{6,15}$/.test(cleanPhone)) {
+    return { valid: false, error: 'Please enter a valid phone number' };
   }
-
-  // Remove spaces, dashes, and parentheses for validation
-  const cleanPhone = phone.replace(/[\s\-\(\)]/g, '');
-  
-  // Check if it contains only digits and optional + at start
-  const phoneRegex = /^\+?\d{8,15}$/;
-  if (!phoneRegex.test(cleanPhone)) {
-    return { valid: false, error: 'Please enter a valid phone number (8-15 digits)' };
-  }
-
   return { valid: true, error: '' };
 };
 
 /**
- * Validate password
- * @param {string} password - Password to validate
- * @returns {object} {valid: boolean, error: string}
+ * Validate password — only requires 8+ characters, any characters allowed
  */
 export const validatePassword = (password) => {
   if (!password) {
     return { valid: false, error: 'Password is required' };
   }
-
   if (password.length < 8) {
-    return { valid: false, error: 'Password must be at least 8 characters long' };
+    return { valid: false, error: 'Password must be at least 8 characters' };
   }
-
-  if (!/[a-z]/.test(password)) {
-    return { valid: false, error: 'Password must contain at least one lowercase letter' };
-  }
-
-  if (!/[A-Z]/.test(password)) {
-    return { valid: false, error: 'Password must contain at least one uppercase letter' };
-  }
-
-  if (!/[0-9]/.test(password)) {
-    return { valid: false, error: 'Password must contain at least one number' };
-  }
-
   return { valid: true, error: '' };
 };
 

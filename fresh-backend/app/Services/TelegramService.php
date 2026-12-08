@@ -48,25 +48,34 @@ class TelegramService
      */
     public function sendBookingConfirmation($booking)
     {
-        $message = "🎉 <b>New Booking Confirmed!</b>\n\n";
-        $message .= "📋 <b>Booking Number:</b> {$booking->booking_number}\n";
-        $message .= "👤 <b>Customer:</b> {$booking->user->name}\n";
-        $message .= "📧 <b>Email:</b> {$booking->user->email}\n\n";
-        
-        $message .= "🎫 <b>Event Details:</b>\n";
-        $message .= "• Event: {$booking->event->event_name}\n";
-        $message .= "• Stadium: {$booking->event->stadium->stadium_name}\n";
-        $message .= "• Date: " . \Carbon\Carbon::parse($booking->event->event_date)->format('F j, Y g:i A') . "\n";
-        $message .= "• Seats: {$booking->bookingDetails->count()}\n\n";
-        
-        $message .= "💰 <b>Payment:</b>\n";
-        $message .= "• Amount: $" . number_format($booking->total_amount, 2) . "\n";
-        $message .= "• Method: " . strtoupper(str_replace('_', ' ', $booking->payment->payment_method ?? 'N/A')) . "\n";
-        $message .= "• Status: " . strtoupper($booking->payment->payment_status ?? $booking->booking_status) . "\n\n";
-        
-        $message .= "📅 Booking Time: " . $booking->created_at->format('F j, Y g:i A');
-        
-        return $this->sendMessage($message);
+        try {
+            $message = "🎉 <b>New Booking Confirmed!</b>\n\n";
+            $message .= "📋 <b>Booking:</b> " . ($booking->booking_number ?? '#'.$booking->id) . "\n";
+            $message .= "👤 <b>Customer:</b> " . ($booking->user->name ?? 'N/A') . "\n";
+            $message .= "📧 <b>Email:</b> " . ($booking->user->email ?? 'N/A') . "\n\n";
+            $message .= "🎫 <b>Event:</b> " . ($booking->event->event_name ?? 'N/A') . "\n";
+            $message .= "🏟️ <b>Stadium:</b> " . ($booking->event->stadium->stadium_name ?? 'N/A') . "\n";
+            $message .= "📅 <b>Date:</b> " . ($booking->event->event_date ? \Carbon\Carbon::parse($booking->event->event_date)->format('d M Y') : 'N/A') . "\n";
+            $message .= "💺 <b>Seats:</b> " . ($booking->bookingDetails ? $booking->bookingDetails->count() : 'N/A') . "\n\n";
+            $message .= "💰 <b>Amount:</b> $" . number_format($booking->total_amount ?? 0, 2) . "\n";
+
+            // Safely get payment info
+            $payment = $booking->payment ?? $booking->payments()->first() ?? null;
+            if ($payment) {
+                $message .= "💳 <b>Method:</b> " . strtoupper(str_replace('_', ' ', $payment->payment_method ?? 'N/A')) . "\n";
+                $message .= "✅ <b>Status:</b> " . strtoupper($payment->payment_status ?? 'COMPLETED') . "\n";
+            } else {
+                $message .= "✅ <b>Status:</b> CONFIRMED\n";
+            }
+
+            $message .= "\n⏰ " . now()->format('d M Y H:i');
+
+            return $this->sendMessage($message);
+        } catch (\Exception $e) {
+            Log::error('TelegramService::sendBookingConfirmation error: ' . $e->getMessage());
+            // Try a simple fallback message
+            return $this->sendMessage("🎉 New booking confirmed! Booking #" . ($booking->id ?? '?') . " — $" . number_format($booking->total_amount ?? 0, 2));
+        }
     }
     
     /**

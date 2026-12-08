@@ -14,7 +14,7 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    scroll-behavior: auto; /* instant scroll on navigation */
   }
 
   body {
@@ -94,16 +94,28 @@
 
   /* ── Buttons ──────────────────────────────────────────────────────────── */
   .btn-primary {
-    @apply bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-5 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-5 rounded-xl shadow-sm hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed;
     font-family: 'Kantumruy Pro', 'Hanuman', 'Inter', sans-serif;
+    transition: background-color 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease;
+    will-change: transform;
   }
+  .btn-primary:hover  { transform: translateY(-1px); }
+  .btn-primary:active { transform: scale(0.97); }
+
   .btn-secondary {
-    @apply bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 font-semibold py-2.5 px-5 rounded-xl transition-all duration-200 shadow-sm;
+    @apply bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 font-semibold py-2.5 px-5 rounded-xl shadow-sm;
     font-family: 'Kantumruy Pro', 'Hanuman', 'Inter', sans-serif;
+    transition: background-color 0.1s ease, transform 0.1s ease;
+    will-change: transform;
   }
+  .btn-secondary:active { transform: scale(0.97); }
+
   .btn-danger {
-    @apply bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 px-5 rounded-xl transition-colors duration-200;
+    @apply bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 px-5 rounded-xl;
+    transition: background-color 0.1s ease, transform 0.1s ease;
   }
+  .btn-danger:active { transform: scale(0.97); }
+
   .btn-gold {
     background: linear-gradient(135deg, #fbbf24, #d97706);
     color: #060401;
@@ -111,21 +123,22 @@
     font-weight: 900;
     border-radius: 1rem;
     padding: 0.75rem 2rem;
-    transition: all 0.2s;
     box-shadow: 0 0 24px #fbbf2430;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+    will-change: transform;
   }
-  .btn-gold:hover {
-    transform: scale(1.04);
-    box-shadow: 0 0 36px #fbbf2450;
-  }
+  .btn-gold:hover  { transform: translateY(-1px) scale(1.02); box-shadow: 0 0 36px #fbbf2450; }
+  .btn-gold:active { transform: scale(0.97); }
 
   /* ── Cards ─────────────────────────────────────────────────────────────── */
   .card {
-    @apply bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/80 rounded-2xl shadow-sm p-6 transition-all duration-200;
+    @apply bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700/80 rounded-2xl shadow-sm p-6;
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
   }
   .card-hover {
-    @apply card hover:shadow-lg hover:-translate-y-1 cursor-pointer;
+    @apply card cursor-pointer;
   }
+  .card-hover:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.1); transform: translateY(-2px); }
   .card-dark {
     background: linear-gradient(160deg, #0a0800, #160f00);
     border: 1px solid #b8860b33;
@@ -135,8 +148,9 @@
 
   /* ── Inputs ─────────────────────────────────────────────────────────────── */
   .input-field {
-    @apply w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none transition-all placeholder:text-gray-400;
+    @apply w-full px-4 py-2.5 border border-gray-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none placeholder:text-gray-400;
     font-family: 'Kantumruy Pro', 'Hanuman', 'Inter', sans-serif;
+    transition: border-color 0.1s ease, box-shadow 0.1s ease;
   }
 
   /* ── Seat styles ─────────────────────────────────────────────────────── */
@@ -176,10 +190,10 @@
 /* ── Animations ─────────────────────────────────────────────────────────────── */
 @layer utilities {
   @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(20px); }
+    from { opacity: 0; transform: translateY(6px); }
     to   { opacity: 1; transform: translateY(0); }
   }
-  .animate-fade-in { animation: fadeIn 0.6s ease-out forwards; }
+  .animate-fade-in { animation: fadeIn 0.08s ease-out forwards; }
 
   @keyframes heroFade {
     from { opacity: 0; transform: scale(1.04); }
@@ -250,4 +264,49 @@
   img {
     transition: opacity 0.3s ease;
   }
+}
+
+/* ── Skeleton shimmer ───────────────────────────────────────────────────────── */
+@keyframes shimmerPulse {
+  0%   { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: shimmerPulse 1.2s ease-in-out infinite;
+}
+.dark .skeleton {
+  background: linear-gradient(90deg, #374151 25%, #4b5563 50%, #374151 75%);
+  background-size: 200% 100%;
+  animation: shimmerPulse 1.2s ease-in-out infinite;
+}
+
+/* ── Spinner pulse ring ─────────────────────────────────────────────────────── */
+@keyframes spinnerPulse {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50%       { opacity: 0.7; transform: scale(1.15); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Page enter transition ──────────────────────────────────────────────────── */
+@keyframes pageEnter {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.page-enter {
+  animation: pageEnter 0.08s ease-out forwards;
+  will-change: opacity;
+}
+
+/* ── Smooth image fade-in ───────────────────────────────────────────────────── */
+img {
+  transition: opacity 0.2s ease;
+}
+
+/* ── Button active press ────────────────────────────────────────────────────── */
+button:active:not(:disabled) {
+  transform: scale(0.97);
 }

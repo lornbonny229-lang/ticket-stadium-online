@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useGoogleLogin } from '@react-oauth/google';
 import { useAuth } from '../../contexts/AuthContext';
 import { validateEmail, validateRequired } from '../../utils/validations';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { IoMailOutline, IoLockClosedOutline, IoEyeOutline, IoEyeOffOutline } from 'react-icons/io5';
+import toast from 'react-hot-toast';
 
 /* ─── Real football / Khmer sport player images ─────────────────────────── */
 const PLAYER_MAIN   = 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?w=900&q=90';  // footballer celebration
@@ -13,13 +15,38 @@ const STADIUM_BG    = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e
 
 const Login = () => {
   const navigate  = useNavigate();
-  const { login } = useAuth();
+  const { login, googleLogin } = useAuth();
 
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [errors, setErrors]     = useState({});
   const [loading, setLoading]   = useState(false);
+  const [gLoading, setGLoading] = useState(false);
   const [apiError, setApiError] = useState('');
   const [showPass, setShowPass] = useState(false);
+
+  const handleGoogleLogin = useGoogleLogin({
+    onSuccess: async (tokenResponse) => {
+      setGLoading(true);
+      try {
+        const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${tokenResponse.access_token}` }
+        });
+        const profile = await res.json();
+        const { data, error } = await googleLogin(null, profile);
+        if (error) { toast.error(error); }
+        else {
+          const role = data?.data?.user?.role;
+          toast.success(`Welcome back, ${profile.name}! 👋`);
+          navigate(role === 'admin' ? '/admin' : role === 'staff' ? '/staff' : '/');
+        }
+      } catch {
+        toast.error('Google sign-in failed. Please try again.');
+      }
+      setGLoading(false);
+    },
+    onError: () => toast.error('Google sign-in was cancelled.'),
+    flow: 'implicit',
+  });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -215,6 +242,21 @@ const Login = () => {
             </p>
           </div>
 
+          {/* Google Button */}
+          <button onClick={() => handleGoogleLogin()} type="button" disabled={gLoading}
+            className="w-full flex items-center justify-center gap-3 py-3.5 rounded-2xl font-semibold text-sm mb-4 transition-all hover:shadow-md active:scale-[0.98] disabled:opacity-60"
+            style={{ background: '#fff', border: '1.5px solid #e5e7eb', color: '#374151', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
+            {gLoading ? <LoadingSpinner size="sm"/> : <svg width="20" height="20" viewBox="0 0 48 48" fill="none"><path d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z" fill="#FFC107"/><path d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z" fill="#FF3D00"/><path d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z" fill="#4CAF50"/><path d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z" fill="#1976D2"/></svg>}
+            {gLoading ? 'Connecting to Google…' : 'Continue with Google'}
+          </button>
+
+          {/* Divider */}
+          <div className="flex items-center gap-3 mb-5">
+            <div className="flex-1 h-px bg-gray-200 dark:bg-gray-700"/>
+            <span className="text-xs text-gray-400 font-semibold">or sign in with email</span>
+            <div className="flex-1 h-px bg-gray-200 dark:bg-gray-700"/>
+          </div>
+
           {/* API Error */}
           {apiError && (
             <div className="mb-5 px-4 py-3 rounded-2xl text-sm font-semibold flex items-center gap-3"
@@ -295,34 +337,6 @@ const Login = () => {
               ) : '🎫 ចូលគណនី / Sign In'}
             </button>
           </form>
-
-          {/* Demo credentials */}
-          <div className="mt-6 p-4 rounded-2xl" style={{ background: '#f0fdf4', border: '1.5px solid #bbf7d0' }}>
-            <p className="text-xs font-black mb-3 flex items-center gap-2" style={{ color: '#166534' }}>
-              🔑 Demo Credentials — សាកល្បងចូល
-            </p>
-            <div className="space-y-2">
-              {[
-                { role: 'Admin',    roleKh: 'អ្នកគ្រប់គ្រង', email: 'admin@stadium.com',    pass: 'password', icon: '👑' },
-                { role: 'Staff',    roleKh: 'បុគ្គលិក',       email: 'staff@stadium.com',    pass: 'password', icon: '🏟️' },
-                { role: 'Customer', roleKh: 'អតិថិជន',         email: 'customer@stadium.com', pass: 'password', icon: '🎫' },
-              ].map((c, i) => (
-                <button key={i} type="button"
-                  onClick={() => setFormData({ email: c.email, password: c.pass })}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all hover:scale-[1.01] hover:shadow-sm"
-                  style={{ background: '#fff', border: '1px solid #bbf7d0', color: '#166534' }}>
-                  <span className="text-base">{c.icon}</span>
-                  <div className="text-left flex-1">
-                    <p className="font-black text-gray-800">{c.role}
-                      <span className="font-khmer font-normal text-gray-400 ml-1" style={{ lineHeight: 1.8 }}>· {c.roleKh}</span>
-                    </p>
-                    <p className="text-gray-400 text-xs">{c.email}</p>
-                  </div>
-                  <span className="text-gray-300 text-xs">Click →</span>
-                </button>
-              ))}
-            </div>
-          </div>
 
           {/* Register link */}
           <p className="text-center text-sm text-gray-500 mt-6 font-khmer" style={{ lineHeight: 2 }}>

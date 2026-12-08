@@ -17,7 +17,7 @@ class ReportController extends Controller
         $to = $request->input('to', now()->format('Y-m-d'));
 
         // Get daily data grouped by date
-        $dailyData = Booking::whereBetween('booking_date', [$from, $to])
+        $dailyData = Booking::whereBetween('booking_date', [$from . ' 00:00:00', $to . ' 23:59:59'])
             ->join('payments', 'bookings.id', '=', 'payments.booking_id')
             ->where('payments.payment_status', 'completed')
             ->select(
@@ -51,7 +51,7 @@ class ReportController extends Controller
         $to = $request->input('to', now()->format('Y-m-d'));
 
         // Get monthly data grouped by month
-        $monthlyData = Booking::whereBetween('booking_date', [$from, $to])
+        $monthlyData = Booking::whereBetween('booking_date', [$from . ' 00:00:00', $to . ' 23:59:59'])
             ->join('payments', 'bookings.id', '=', 'payments.booking_id')
             ->where('payments.payment_status', 'completed')
             ->select(

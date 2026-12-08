@@ -84,16 +84,6 @@ const PaymentSettings = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <AdminLayout>
-        <div className="flex justify-center items-center py-20">
-          <LoadingSpinner size="lg" />
-        </div>
-      </AdminLayout>
-    );
-  }
-
   return (
     <AdminLayout>
       <div className="space-y-6">

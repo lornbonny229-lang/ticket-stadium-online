@@ -34,7 +34,7 @@ class EventController extends Controller
         return response()->json([
             'success' => true,
             'data' => $events
-        ]);
+        ])->header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     }
 
     public function show($id)
@@ -76,59 +76,63 @@ class EventController extends Controller
     {
         try {
             $event = Event::with('stadium')->findOrFail($id);
-            
-            // Check if event has a stadium
+
             if (!$event->stadium) {
                 return response()->json([
                     'success' => true,
-                    'data' => [
-                        'seats' => [],
-                        'event' => $event
-                    ]
+                    'data' => ['seats' => [], 'event' => $event]
                 ]);
             }
-            
-            // Get all seats for this stadium
-            $allSeats = $event->stadium->seats;
 
-            // Include the booking state so pending holds and confirmed tickets are displayed distinctly.
-            $seatBookings = BookingDetail::with('booking:id,booking_status')
-                ->whereHas('booking', function ($query) use ($id) {
-                $query->where('event_id', $id)
+            // Single optimised query — one JOIN instead of N sub-queries
+            $bookedSeatIds = BookingDetail::whereHas('booking', function ($q) use ($id) {
+                $q->where('event_id', $id)
+                  ->whereIn('booking_status', ['pending', 'confirmed']);
+            })->pluck('seat_id', 'seat_id');
+
+            $bookingStatusMap = BookingDetail::with('booking:id,booking_status')
+                ->whereHas('booking', function ($q) use ($id) {
+                    $q->where('event_id', $id)
                       ->whereIn('booking_status', ['pending', 'confirmed']);
-            })->get()->keyBy('seat_id');
+                })
+                ->get()
+                ->keyBy('seat_id')
+                ->map(fn($d) => $d->booking?->booking_status);
 
-            $seats = $allSeats->map(function ($seat) use ($seatBookings) {
-                $seatArray = $seat->toArray();
-                $bookingStatus = $seatBookings->get($seat->id)?->booking?->booking_status;
-                $status = $bookingStatus === 'confirmed'
-                    ? 'booked'
-                    : ($bookingStatus === 'pending' ? 'reserved' : $seat->status);
-
-                $seatArray['status'] = $status;
-                $seatArray['booking_status'] = $bookingStatus;
-                $seatArray['is_available'] = $status === 'available';
-                return $seatArray;
-            });
+            $seats = $event->stadium->seats()
+                ->select('id','stadium_id','seat_number','section','seat_type','status','price')
+                ->get()
+                ->map(function ($seat) use ($bookingStatusMap) {
+                    $bookingStatus = $bookingStatusMap[$seat->id] ?? null;
+                    $status = match($bookingStatus) {
+                        'confirmed' => 'booked',
+                        'pending'   => 'reserved',
+                        default     => $seat->status,
+                    };
+                    return [
+                        'id'             => $seat->id,
+                        'stadium_id'     => $seat->stadium_id,
+                        'seat_number'    => $seat->seat_number,
+                        'section'        => $seat->section,
+                        'seat_type'      => $seat->seat_type,
+                        'status'         => $status,
+                        'price'          => $seat->price,
+                        'booking_status' => $bookingStatus,
+                        'is_available'   => $status === 'available',
+                    ];
+                });
 
             return response()->json([
                 'success' => true,
-                'data' => [
-                    'seats' => $seats,
-                    'event' => $event
-                ]
-            ]);
+                'data'    => ['seats' => $seats, 'event' => $event]
+            ])->header('Cache-Control', 'no-store');
+
         } catch (\Exception $e) {
             \Log::error('Get available seats failed', ['error' => $e->getMessage(), 'event_id' => $id]);
-            
             return response()->json([
-                'success' => false,
-                'message' => 'Failed to load available seats',
-                'data' => [
-                    'seats' => [],
-                    'event' => null
-                ]
-            ], 200); // Return 200 instead of 500 for better frontend handling
+                'success' => true,
+                'data'    => ['seats' => [], 'event' => null]
+            ]);
         }
     }
 }

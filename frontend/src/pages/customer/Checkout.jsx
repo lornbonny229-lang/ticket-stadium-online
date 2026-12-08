@@ -12,10 +12,8 @@ const Checkout = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { addNotification } = useNotifications();
-  
   const { event, selectedSeats, totalAmount } = location.state || {};
   
-  const [paymentMethod, setPaymentMethod] = useState('');
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [processing, setProcessing] = useState(false);
 
@@ -36,17 +34,9 @@ const Checkout = () => {
 
   const paymentMethods = [
     { id: 'KHQR', name: 'KHQR', icon: '📱' },
-    { id: 'ABA_PAY', name: 'ABA Pay', icon: '🏦' },
-    { id: 'WING', name: 'Wing', icon: '💸' },
-    { id: 'CREDIT_CARD', name: 'Credit Card', icon: '💳' },
   ];
 
   const handleConfirmBooking = async () => {
-    if (!paymentMethod) {
-      toast.error('Please select a payment method');
-      return;
-    }
-    
     if (!agreedToTerms) {
       toast.error('Please agree to terms and conditions');
       return;
@@ -55,7 +45,7 @@ const Checkout = () => {
     setProcessing(true);
     
     try {
-      // Step 1: Create booking
+      // Create booking only — payment (including QR) happens on the Payment page
       const bookingResponse = await api.post('/bookings', {
         event_id: event.id,
         seat_ids: selectedSeats.map(s => s.id)
@@ -63,25 +53,16 @@ const Checkout = () => {
       
       const booking = bookingResponse.data.data;
       
-      // Step 2: Process payment
-      const paymentResponse = await api.post('/payments/process', {
-        booking_id: booking.id,
-        payment_method: paymentMethod
-      });
-      
-      toast.success('Booking confirmed!');
-      
-      // Add notification
+      // Notify user that booking was created
       addNotification({
-        title: '🎉 Booking Confirmed!',
-        message: `Your booking for ${event.title} has been confirmed. Booking ID: ${booking.booking_number}`,
-        icon: '🎫',
-        link: `/my-bookings/${booking.id}`
+        title: '🎟️ Booking Created!',
+        message: `Your booking for "${event?.event_name || 'event'}" is reserved. Complete payment to confirm.`,
+        icon: '⏳',
+        link: `/payment/${booking.id}`,
       });
-      
-      navigate('/booking-success', {
-        state: { booking: paymentResponse.data.data.booking }
-      });
+
+      toast.success('Booking created! Complete payment to confirm.');
+      navigate(`/payment/${booking.id}`);
       
     } catch (error) {
       console.error('Booking error:', error);
@@ -188,36 +169,18 @@ const Checkout = () => {
           </div>
         </div>
 
-        {/* Payment Method */}
+        {/* Payment Method — handled on next page */}
         <div className="card">
-          <h2 className="text-xl font-semibold mb-4">Payment Method</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {paymentMethods.map(method => (
-              <button
-                key={method.id}
-                onClick={() => setPaymentMethod(method.id)}
-                className={`p-4 rounded-lg border-2 transition-all ${
-                  paymentMethod === method.id
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30'
-                    : 'border-gray-300 dark:border-gray-600 hover:border-blue-300'
-                }`}
-              >
-                <div className="text-3xl mb-2">{method.icon}</div>
-                <div className="font-semibold text-sm">{method.name}</div>
-              </button>
-            ))}
-          </div>
-          
-          {paymentMethod && (
-            <div className="mt-4 p-4 bg-blue-50 dark:bg-blue-900/30 rounded">
-              <p className="text-sm text-center">
-                ✓ {paymentMethods.find(m => m.id === paymentMethod)?.name} selected
-              </p>
-              <p className="text-xs text-center mt-2 text-gray-600 dark:text-gray-400">
-                Payment will be processed automatically after confirmation
+          <h2 className="text-xl font-semibold mb-2">Payment Method</h2>
+          <div className="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-lg flex items-center gap-3">
+            <span className="text-2xl">📱</span>
+            <div>
+              <p className="font-semibold text-sm">KHQR / Bakong & more</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                You'll choose your payment method and scan the QR code on the next page
               </p>
             </div>
-          )}
+          </div>
         </div>
 
         {/* Terms & Confirm */}
