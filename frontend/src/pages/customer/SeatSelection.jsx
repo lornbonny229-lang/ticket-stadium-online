@@ -210,7 +210,7 @@ const SeatSelection = () => {
         ) : event.sport_type === 'volleyball' ? (
           <VolleyballSeatMap seats={seats} selectedSeatIds={selectedSeatIds} onSeatToggle={toggleSeat} />
         ) : (
-          <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-5">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-700">
             <StadiumSeatMap
               seats={seats}
               event={event}
