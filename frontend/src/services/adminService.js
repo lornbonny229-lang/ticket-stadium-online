@@ -103,6 +103,20 @@ export const getEvents = async (params = {}) => {
 };
 
 /**
+ * Get single event by ID (admin)
+ * @param {number} id - Event ID
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const getEventById = async (id) => {
+  try {
+    const response = await api.get(`/admin/events/${id}`);
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
  * Create new event
  * @param {object} eventData - Event data
  * @returns {Promise<{data: object|null, error: string|null}>}
@@ -122,16 +136,18 @@ export const createEvent = async (eventData) => {
  * Update event
  * @param {number} id - Event ID
  * @param {object} eventData - Updated event data
- * @returns {Promise<{data: object|null, error: string|null}>}
+ * @returns {Promise<{data: object|null, error: string|null, validationErrors: object|null}>}
  */
 export const updateEvent = async (id, eventData) => {
   try {
     const response = await api.post(`/admin/events/${id}`, eventData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
-    return { data: response.data, error: null };
+    return { data: response.data, error: null, validationErrors: null };
   } catch (error) {
-    return { data: null, error: handleApiError(error) };
+    const rawErrors = error.response?.data?.errors;
+    const validationErrors = rawErrors && typeof rawErrors === 'object' ? rawErrors : null;
+    return { data: null, error: handleApiError(error), validationErrors };
   }
 };
 
@@ -160,6 +176,49 @@ export const deleteEvent = async (id) => {
 export const generateSeats = async (stadiumId, config) => {
   try {
     const response = await api.post(`/admin/stadiums/${stadiumId}/generate-seats`, config);
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Get all seats for a stadium
+ * @param {number} stadiumId
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const getSeats = async (stadiumId) => {
+  try {
+    const response = await api.get('/admin/seats', { params: { stadium_id: stadiumId } });
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Update a single seat
+ * @param {number} id
+ * @param {object} seatData - { seat_type?, price?, status? }
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const updateSeat = async (id, seatData) => {
+  try {
+    const response = await api.put(`/admin/seats/${id}`, seatData);
+    return { data: response.data, error: null };
+  } catch (error) {
+    return { data: null, error: handleApiError(error) };
+  }
+};
+
+/**
+ * Bulk update multiple seats
+ * @param {object} payload - { seat_ids: number[], seat_type?, price?, status? }
+ * @returns {Promise<{data: object|null, error: string|null}>}
+ */
+export const bulkUpdateSeats = async (payload) => {
+  try {
+    const response = await api.post('/admin/seats/bulk-update', payload);
     return { data: response.data, error: null };
   } catch (error) {
     return { data: null, error: handleApiError(error) };

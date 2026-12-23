@@ -44,6 +44,7 @@ import UserManagement from './pages/admin/UserManagement';
 import Reports from './pages/admin/Reports';
 import Settings from './pages/admin/Settings';
 import PaymentSettings from './pages/admin/PaymentSettings';
+import ContactMessages from './pages/admin/ContactMessages';
 import HeroBanners from './pages/admin/HeroBanners';
 import PromotionalOffers from './pages/admin/PromotionalOffers';
 import HomepageSections from './pages/admin/HomepageSections';
@@ -358,6 +359,14 @@ function App() {
                 element={
                   <ProtectedRoute adminOnly={true}>
                     <PaymentSettings />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/contact-messages"
+                element={
+                  <ProtectedRoute adminOnly={true}>
+                    <ContactMessages />
                   </ProtectedRoute>
                 }
               />

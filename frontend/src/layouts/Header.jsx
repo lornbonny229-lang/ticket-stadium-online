@@ -1,10 +1,157 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { FiMapPin, FiSun, FiMoon, FiMenu, FiX, FiUser, FiLogOut } from 'react-icons/fi';
+import { FiSun, FiMoon, FiMenu, FiX, FiUser, FiLogOut, FiMail } from 'react-icons/fi';
+import { IoTicketOutline } from 'react-icons/io5';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import NotificationBell from '../components/shared/NotificationBell';
+import api from '../api/axios';
+
+/* ── Message icon with unread badge ────────────────────────────────────────── */
+const MessageIcon = ({ userRole }) => {
+  const [unread, setUnread]     = useState(0);
+  const [messages, setMessages] = useState([]);
+  const [isOpen, setIsOpen]     = useState(false);
+  const dropdownRef             = useRef(null);
+  const isAdmin                 = userRole === 'admin';
+
+  const fetchMessages = async () => {
+    if (!isAdmin) return;
+    try {
+      const res = await api.get('/admin/contact-messages');
+      const data = res.data?.data;
+      setMessages((data?.messages || []).slice(0, 5)); // show latest 5
+      setUnread(data?.unread || 0);
+    } catch (_) {}
+  };
+
+  useEffect(() => {
+    fetchMessages();
+    const t = setInterval(fetchMessages, 30000);
+    return () => clearInterval(t);
+  }, [isAdmin]);
+
+  // Close on outside click
+  useEffect(() => {
+    const handler = (e) => { if (dropdownRef.current && !dropdownRef.current.contains(e.target)) setIsOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const handleMarkRead = async (id, e) => {
+    e.stopPropagation();
+    try {
+      await api.put(`/admin/contact-messages/${id}/read`);
+      setMessages(prev => prev.map(m => m.id === id ? { ...m, is_read: 1 } : m));
+      setUnread(prev => Math.max(0, prev - 1));
+    } catch (_) {}
+  };
+
+  const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }) : '';
+
+  // For non-admin, just show a link to contact page
+  if (!isAdmin) {
+    return (
+      <Link to="/contact"
+        className="relative p-2.5 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+        title="Contact Us">
+        <FiMail size={20} />
+      </Link>
+    );
+  }
+
+  return (
+    <div className="relative" ref={dropdownRef}>
+      {/* Bell button */}
+      <button
+        onClick={() => setIsOpen(o => !o)}
+        className="relative p-2.5 rounded-xl text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+        aria-label="Messages"
+      >
+        <FiMail size={20} />
+        {unread > 0 && (
+          <span className="absolute -top-1 -right-1 bg-sky-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center font-black animate-pulse">
+            {unread > 9 ? '9+' : unread}
+          </span>
+        )}
+      </button>
+
+      {/* Dropdown */}
+      {isOpen && (
+        <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 z-50 flex flex-col overflow-hidden"
+          style={{ maxHeight: 480 }}>
+
+          {/* Header */}
+          <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between flex-shrink-0"
+            style={{ background: 'linear-gradient(135deg,#0d7a55,#12b87e)' }}>
+            <div className="flex items-center gap-2">
+              <FiMail size={16} className="text-white"/>
+              <span className="font-black text-white text-sm">Customer Messages</span>
+              {unread > 0 && (
+                <span className="px-2 py-0.5 rounded-full text-xs font-black bg-white/20 text-white">{unread} new</span>
+              )}
+            </div>
+            <Link to="/admin/contact-messages" onClick={() => setIsOpen(false)}
+              className="text-white/80 hover:text-white text-xs font-bold hover:underline">
+              View all →
+            </Link>
+          </div>
+
+          {/* Message list */}
+          <div className="overflow-y-auto flex-1">
+            {messages.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-gray-400">
+                <FiMail size={32} className="mb-2 opacity-30"/>
+                <p className="text-sm font-medium">No messages yet</p>
+              </div>
+            ) : (
+              messages.map(msg => (
+                <div key={msg.id}
+                  className={`px-4 py-3 border-b border-gray-50 dark:border-gray-700 transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50 ${!msg.is_read ? 'bg-sky-50 dark:bg-sky-900/10' : ''}`}>
+                  <div className="flex items-start gap-3">
+                    {/* Avatar */}
+                    <div className="w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm flex-shrink-0"
+                      style={{ background: !msg.is_read ? '#38bdf820' : '#f3f4f6', color: !msg.is_read ? '#0ea5e9' : '#6b7280' }}>
+                      {msg.name?.[0]?.toUpperCase() || '?'}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-black text-gray-900 dark:text-white text-sm">{msg.name}</span>
+                        {!msg.is_read && <span className="w-2 h-2 rounded-full bg-sky-400 flex-shrink-0"/>}
+                      </div>
+                      <p className="text-xs text-gray-500 truncate">{msg.email}</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 line-clamp-2 leading-relaxed">{msg.message}</p>
+                      <div className="flex items-center justify-between mt-1.5">
+                        <span className="text-xs text-gray-400">{fmtDate(msg.created_at)}</span>
+                        {!msg.is_read && (
+                          <button onClick={(e) => handleMarkRead(msg.id, e)}
+                            className="text-xs font-bold px-2 py-0.5 rounded-lg transition-all hover:scale-105"
+                            style={{ background: '#0d7a5515', color: '#0d7a55' }}>
+                            ✓ Read
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="px-4 py-2.5 border-t border-gray-100 dark:border-gray-700 flex-shrink-0 text-center">
+            <Link to="/admin/contact-messages" onClick={() => setIsOpen(false)}
+              className="text-sm font-bold hover:underline"
+              style={{ color: '#0d7a55' }}>
+              Open Messages Page →
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const Header = () => {
   const { user, logout } = useAuth();
@@ -82,11 +229,11 @@ const Header = () => {
             {/* Language Toggle */}
             <button
               onClick={() => switchLanguage(lang === 'en' ? 'km' : 'en')}
-              className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-black transition-all hover:scale-105"
+              className="flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-black transition-all hover:scale-105"
               style={{ background: lang === 'km' ? '#0d7a5520' : '#f3f4f6', color: lang === 'km' ? '#0d7a55' : '#374151', border: lang === 'km' ? '1.5px solid #0d7a5540' : '1.5px solid #e5e7eb' }}
-              title="Switch language"
+              title={lang === 'en' ? 'Switch to Khmer' : 'Switch to English'}
             >
-              {lang === 'en' ? '🇰🇭 KH' : '🇺🇸 EN'}
+              {lang === 'en' ? '🇰🇭' : '🇺🇸'} {lang === 'en' ? 'KH' : 'EN'}
             </button>
 
             {/* Theme Toggle */}
@@ -101,12 +248,17 @@ const Header = () => {
             {/* Notification Bell - Only show when logged in */}
             {user && <NotificationBell />}
 
+            {/* Message Icon - only for admin */}
+            {user?.role === 'admin' && <MessageIcon userRole={user.role} />}
+
             {/* Auth Buttons */}
             {user ? (
               <div className="flex items-center gap-4">
-                <span className="text-gray-700 dark:text-gray-300">
-                  {t('welcome')}, <span className="font-semibold">{user.name}</span>
-                </span>
+                <Link to="/bookings"
+                  className="flex items-center gap-2 text-gray-700 transition-colors hover:text-emerald-700 dark:text-gray-300 dark:hover:text-emerald-400">
+                  <IoTicketOutline size={18}/>
+                  <span>My Bookings</span>
+                </Link>
                 <Link to="/profile"
                   className="flex items-center gap-2 text-gray-700 transition-colors hover:text-emerald-700 dark:text-gray-300 dark:hover:text-emerald-400">
                   <FiUser size={18} />
@@ -128,6 +280,7 @@ const Header = () => {
           {/* Mobile Menu Button */}
           <div className="md:hidden flex items-center gap-2">
             {user && <NotificationBell />}
+            {user?.role === 'admin' && <MessageIcon userRole={user.role} />}
             <button
               onClick={toggleTheme}
               className="rounded-xl p-2.5 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
@@ -196,11 +349,15 @@ const Header = () => {
 
               {user ? (
                 <>
-                  <div className="py-2 border-t border-gray-200 dark:border-gray-700">
-                    <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                      Logged in as <span className="font-semibold text-gray-900 dark:text-gray-100">{user.name}</span>
-                    </p>
-                  </div>
+                  <div className="py-2 border-t border-gray-200 dark:border-gray-700"></div>
+                  <Link
+                    to="/bookings"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center gap-2 text-gray-700 dark:text-gray-300 font-medium"
+                  >
+                    <IoTicketOutline size={18}/>
+                    <span>My Bookings</span>
+                  </Link>
                   <Link 
                     to="/profile" 
                     onClick={() => setIsMobileMenuOpen(false)}

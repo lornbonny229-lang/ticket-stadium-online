@@ -88,8 +88,7 @@ const NotificationBell = () => {
                 {notifications.map(notification => (
                   <div
                     key={notification.id}
-                    onClick={() => handleNotificationClick(notification)}
-                    className={`p-4 border-b dark:border-gray-700 cursor-pointer transition-colors ${
+                    className={`p-4 border-b dark:border-gray-700 transition-colors ${
                       notification.read
                         ? 'bg-white dark:bg-gray-800'
                         : 'bg-blue-50 dark:bg-blue-900/20'
@@ -99,7 +98,8 @@ const NotificationBell = () => {
                       <div className="flex-shrink-0 text-2xl">
                         {notification.icon || '🔔'}
                       </div>
-                      <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0 cursor-pointer"
+                        onClick={() => handleNotificationClick(notification)}>
                         <p className="font-semibold text-sm mb-1 text-gray-900 dark:text-gray-100">
                           {notification.title}
                         </p>
@@ -110,11 +110,22 @@ const NotificationBell = () => {
                           {formatTimestamp(notification.timestamp)}
                         </p>
                       </div>
-                      {!notification.read && (
-                        <div className="flex-shrink-0 flex items-start pt-1">
-                          <span className="inline-block w-2 h-2 bg-blue-500 rounded-full"></span>
-                        </div>
-                      )}
+                      <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
+                        {!notification.read ? (
+                          <>
+                            <span className="inline-block w-2 h-2 bg-blue-500 rounded-full mt-1"/>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); markAsRead(notification.id); }}
+                              className="text-xs font-bold px-2.5 py-1 rounded-lg transition-all hover:scale-105"
+                              style={{ background: '#0d7a5515', color: '#0d7a55', border: '1px solid #0d7a5530' }}
+                            >
+                              ✓ Read
+                            </button>
+                          </>
+                        ) : (
+                          <span className="text-xs text-gray-300 dark:text-gray-600 mt-1">✓</span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}

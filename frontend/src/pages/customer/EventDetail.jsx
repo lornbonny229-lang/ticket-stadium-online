@@ -7,14 +7,18 @@ import { getEventById } from '../../services/eventService';
 import { getAvailableSeatCount } from '../../services/seatService';
 import { formatDate, formatTime } from '../../utils/formatDate';
 import { formatCurrency } from '../../utils/formatCurrency';
-import { 
-  IoCalendarOutline, 
-  IoTimeOutline, 
-  IoLocationOutline, 
+import {
+  IoCalendarOutline,
+  IoTimeOutline,
+  IoLocationOutline,
   IoTicketOutline,
   IoPeopleOutline,
   IoInformationCircleOutline
 } from 'react-icons/io5';
+import StadiumSeatMap from '../../components/StadiumSeatMap';
+import { useNotifications } from '../../contexts/NotificationContext';
+import api from '../../api/axios';
+import toast from 'react-hot-toast';
 
 /**
  * EventDetail page - Full event information
@@ -22,35 +26,48 @@ import {
 const EventDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { addNotification } = useNotifications();
+
   const [event, setEvent] = useState(null);
   const [availableSeats, setAvailableSeats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  // Book modal state
+  const [showBookModal, setShowBookModal] = useState(false);
+  const [seats, setSeats] = useState([]);
+  const [seatsLoading, setSeatsLoading] = useState(false);
+  const [selectedSeats, setSelectedSeats] = useState([]);
+  const [bookingLoading, setBookingLoading] = useState(false);
 
   useEffect(() => {
     fetchEventDetails();
   }, [id]);
 
   const fetchEventDetails = async () => {
-    const start = Date.now();
     setLoading(true);
     setError(null);
-    
+
     try {
       const { data: eventData, error: eventError } = await getEventById(id);
-      
+
       if (eventError) {
         setError(eventError);
         return;
       }
-      
-      setEvent(eventData?.data || eventData);
-      
-      // Fetch available seats count
-      if (eventData?.data?.id || eventData?.id) {
-        const { data: seatData } = await getAvailableSeatCount(eventData?.data?.id || eventData?.id);
+
+      const eventObj = eventData?.data || eventData;
+      setEvent(eventObj);
+
+      // available_seats comes directly from the event show endpoint
+      if (eventObj?.available_seats !== undefined) {
+        setAvailableSeats(eventObj.available_seats);
+      } else if (eventObj?.id) {
+        const { data: seatData } = await getAvailableSeatCount(eventObj.id);
         if (seatData) {
-          setAvailableSeats(seatData.available_seats || seatData.count || 0);
+          setAvailableSeats(
+            seatData.available_seats ?? seatData.count ?? seatData.data?.available_seats ?? null
+          );
         }
       }
     } catch (err) {
@@ -60,36 +77,94 @@ const EventDetail = () => {
     }
   };
 
-  const handleSelectSeats = () => {
-    if (event?.status === 'active' && (availableSeats === null || availableSeats > 0)) {
-      navigate(`/events/${id}/seats`);
+  const openBookModal = async () => {
+    setShowBookModal(true);
+    setSeatsLoading(true);
+    try {
+      const response = await api.get(`/events/${id}/available-seats`);
+      setSeats(response.data?.data?.seats ?? response.data?.data ?? []);
+      setSeatsLoading(false);
+    } catch (err) {
+      toast.error('Failed to load seats');
+      setShowBookModal(false);
+      setSeatsLoading(false);
     }
   };
+
+  const handleSeatToggle = (seat) => {
+    setSelectedSeats(prev => {
+      const isSelected = prev.some(s => s.id === seat.id);
+      if (isSelected) {
+        return prev.filter(s => s.id !== seat.id);
+      }
+      if (prev.length >= 10) {
+        toast.error('Maximum 10 seats per booking');
+        return prev;
+      }
+      return [...prev, seat];
+    });
+  };
+
+  const handleConfirmAndPay = async () => {
+    if (selectedSeats.length === 0) {
+      toast.error('Please select at least one seat');
+      return;
+    }
+    setBookingLoading(true);
+    try {
+      const response = await api.post('/bookings', {
+        event_id: event.id,
+        seat_ids: selectedSeats.map(s => s.id),
+      });
+      const booking = response.data.data;
+      addNotification({
+        title: '🎟️ Booking Created!',
+        message: `Your booking for "${event.event_name}" is reserved. Complete payment to confirm.`,
+        icon: '⏳',
+        link: `/payment/${booking.id}`,
+      });
+      toast.success('Booking created!');
+      navigate(`/payment/${booking.id}`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Booking failed. Please try again.');
+    } finally {
+      setBookingLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <CustomerLayout>
+        <div className="text-center py-20">
+          <p className="text-gray-600 dark:text-gray-400">Loading event...</p>
+        </div>
+      </CustomerLayout>
+    );
+  }
 
   if (error || !event) {
     return (
       <CustomerLayout>
         <div className="text-center py-20">
-          <p className="text-red-600 dark:text-red-400 text-lg mb-4">
-            {error || 'Event not found'}
-          </p>
-          <button 
-            onClick={() => navigate('/events')}
-            className="btn-primary"
-          >
-            Back to Events
+          <div className="text-6xl mb-4">🏟️</div>
+          <p className="text-gray-600 dark:text-gray-400 text-lg mb-2">Event not found</p>
+          <p className="text-gray-400 text-sm mb-6">This event may have been removed or doesn't exist.</p>
+          <button onClick={() => navigate('/events')} className="btn-primary">
+            Browse Events
           </button>
         </div>
       </CustomerLayout>
     );
   }
 
-  const imageSrc = event.event_image 
-    ? `http://localhost:8000/storage/${event.event_image}` 
+  const imageSrc = event.event_image
+    ? `http://localhost:8000/storage/${event.event_image}`
     : 'https://via.placeholder.com/1200x600?text=Stadium+Event';
 
   const isActive = ['active', 'upcoming', 'ongoing'].includes(event.status);
-  const hasSeatsAvailable = availableSeats === null || availableSeats > 0;
+  // Only show sold out if we have confirmed the count is 0 (not null/loading)
+  const isSoldOut = availableSeats !== null && availableSeats === 0;
+  const hasSeatsAvailable = !isSoldOut;
 
   return (
     <CustomerLayout>
@@ -100,7 +175,7 @@ const EventDetail = () => {
 
       {/* Event Image Banner */}
       <div className="relative h-96 rounded-2xl overflow-hidden mb-8">
-        <img 
+        <img
           src={imageSrc}
           alt={event.event_name}
           className="w-full h-full object-cover"
@@ -247,17 +322,17 @@ const EventDetail = () => {
               </div>
             </div>
 
-            {/* Select Seats Button */}
+            {/* Book Seats Button */}
             <button
-              onClick={handleSelectSeats}
+              onClick={openBookModal}
               disabled={!isActive || !hasSeatsAvailable}
               className="btn-primary w-full text-lg py-3"
             >
-              {!isActive 
-                ? 'Event Inactive' 
-                : !hasSeatsAvailable 
-                  ? 'Sold Out' 
-                  : 'Select Seats'}
+              {!isActive
+                ? 'Event Inactive'
+                : !hasSeatsAvailable
+                  ? 'Sold Out'
+                  : 'Book Seats'}
             </button>
 
             {!isActive && (
@@ -274,6 +349,64 @@ const EventDetail = () => {
           </div>
         </div>
       </div>
+
+      {/* Book Modal */}
+      {showBookModal && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'flex-end' }}>
+          <div style={{ width: '100%', maxHeight: '90vh', background: 'white', borderRadius: '24px 24px 0 0', display: 'flex', flexDirection: 'column', overflow: 'hidden' }} className="dark:bg-gray-900">
+            {/* Header */}
+            <div style={{ padding: '16px 24px', borderBottom: '1px solid #e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }} className="dark:border-gray-700">
+              <div>
+                <p style={{ fontWeight: 900, fontSize: 18 }} className="text-gray-900 dark:text-white">{event.event_name}</p>
+                <p style={{ fontSize: 13, color: '#6b7280' }}>{new Date(event.event_date).toLocaleDateString()} · {event.start_time}</p>
+              </div>
+              <button
+                onClick={() => { setShowBookModal(false); setSelectedSeats([]); }}
+                style={{ width: 36, height: 36, borderRadius: '50%', background: '#f3f4f6', border: 'none', fontSize: 18, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                className="dark:bg-gray-700 dark:text-white"
+              >
+                ✕
+              </button>
+            </div>
+            {/* Body */}
+            <div style={{ flex: 1, overflowY: 'auto', padding: 24 }}>
+              {seatsLoading ? (
+                <div style={{ textAlign: 'center', padding: '48px 0', color: '#6b7280' }}>Loading seats...</div>
+              ) : (
+                <StadiumSeatMap seats={seats} event={event} selectedSeats={selectedSeats} onSeatToggle={handleSeatToggle} />
+              )}
+            </div>
+            {/* Sticky bottom bar */}
+            <div style={{ padding: '16px 24px', borderTop: '1px solid #e5e7eb', background: 'white', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }} className="dark:bg-gray-900 dark:border-gray-700">
+              <div>
+                <p style={{ fontWeight: 900, fontSize: 16 }} className="text-gray-900 dark:text-white">
+                  {selectedSeats.length} seat{selectedSeats.length !== 1 ? 's' : ''} selected
+                </p>
+                <p style={{ fontSize: 14, color: '#059669', fontWeight: 700 }}>
+                  ${selectedSeats.reduce((sum, s) => sum + (Number(s.price) || Number(event.ticket_price) || 0), 0).toFixed(2)} total
+                </p>
+              </div>
+              <button
+                onClick={handleConfirmAndPay}
+                disabled={bookingLoading || selectedSeats.length === 0}
+                style={{
+                  padding: '12px 28px',
+                  borderRadius: 12,
+                  background: selectedSeats.length === 0 ? '#d1d5db' : '#059669',
+                  color: 'white',
+                  fontWeight: 900,
+                  fontSize: 15,
+                  border: 'none',
+                  cursor: selectedSeats.length === 0 ? 'not-allowed' : 'pointer',
+                  opacity: bookingLoading ? 0.7 : 1,
+                }}
+              >
+                {bookingLoading ? 'Creating booking...' : 'Confirm & Pay →'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </CustomerLayout>
   );
 };

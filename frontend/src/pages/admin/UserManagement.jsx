@@ -39,7 +39,9 @@ const UserManagement = () => {
     if (err) {
       setError(err);
     } else {
-      setUsers(data.users || data || []);
+      // Handle nested shapes: {data:{data:[]}} or {data:[]} or []
+      const raw = data?.data?.data ?? data?.data ?? data ?? [];
+      setUsers(Array.isArray(raw) ? raw : []);
     }
     setLoading(false);
   };

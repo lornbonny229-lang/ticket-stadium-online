@@ -4,9 +4,11 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell
 } from 'recharts';
 import AdminLayout from '../../layouts/AdminLayout';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { getDashboardStats } from '../../services/adminService';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
+import { FiMail } from 'react-icons/fi';
 
 /* ─────────────────────────────────────────────────────────────────
    SVG: Stadium aerial top-down view decoration
@@ -236,6 +238,13 @@ const AdminDashboard = () => {
       value: `$${parseFloat(stats?.total_revenue || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
       icon: '💰', color: '#fb923c', sub: 'Completed'
     },
+    {
+      label: 'Messages',
+      value: unreadCount > 0 ? `${unreadCount} new` : (messages.length || 0).toString(),
+      icon: '✉️', color: '#38bdf8', sub: 'From customers',
+      onClick: () => document.getElementById('contact-messages-section')?.scrollIntoView({ behavior: 'smooth' }),
+      pulse: unreadCount > 0,
+    },
   ];
 
   /* ── colours & fonts shared ── */
@@ -321,10 +330,11 @@ const AdminDashboard = () => {
         {/* ══════════════════════════════════════════════════════════════
             STAT CARDS
         ══════════════════════════════════════════════════════════════ */}
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-4">
           {statCards.map((c, i) => (
             <div key={i}
-              className="relative overflow-hidden rounded-2xl p-5 flex flex-col gap-1 hover:-translate-y-1 transition-all duration-300 cursor-default group"
+              onClick={c.onClick}
+              className={`relative overflow-hidden rounded-2xl p-5 flex flex-col gap-1 hover:-translate-y-1 transition-all duration-300 group ${c.onClick ? 'cursor-pointer' : 'cursor-default'}`}
               style={{ background: card, border: `1px solid ${c.color}33` }}>
 
               {/* Glow orb */}
@@ -332,9 +342,12 @@ const AdminDashboard = () => {
                 style={{ background: c.color }} />
 
               {/* Icon ring */}
-              <div className="w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-2"
+              <div className="relative w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-2"
                 style={{ background: c.color + '22', border: `1px solid ${c.color}44` }}>
                 {c.icon}
+                {c.pulse && (
+                  <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-red-500 border-2 border-gray-900 animate-pulse"/>
+                )}
               </div>
 
               <p className="text-2xl font-black text-white leading-none">{c.value}</p>
@@ -628,7 +641,7 @@ const AdminDashboard = () => {
         {/* ══════════════════════════════════════════════════════════════
             CONTACT MESSAGES
         ══════════════════════════════════════════════════════════════ */}
-        <div className="rounded-2xl overflow-hidden" style={{ background: card, border: `1px solid ${cardBorder}` }}>
+        <div id="contact-messages-section" className="rounded-2xl overflow-hidden" style={{ background: card, border: `1px solid ${cardBorder}` }}>
           {/* Header */}
           <div className="px-6 py-4 flex items-center justify-between"
             style={{ borderBottom: `1px solid ${cardBorder}`, background: '#071a0f' }}>

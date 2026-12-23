@@ -33,8 +33,7 @@ const EventList = () => {
     if (err) {
       setError(err);
     } else {
-      // Backend returns { success: true, data: [...] } directly for admin
-      const eventsList = data?.data || data || [];
+      const eventsList = data?.data?.data ?? data?.data ?? data ?? [];
       setEvents(Array.isArray(eventsList) ? eventsList : []);
     }
     setLoading(false);
@@ -53,15 +52,18 @@ const EventList = () => {
 
   const handleDelete = async () => {
     if (!deleteModal.event) return;
-
+    
+    setDeleteModal({ ...deleteModal, deleting: true });
     const { error: err } = await deleteEvent(deleteModal.event.id);
+    
     if (err) {
       toast.error(err);
     } else {
-      toast.success('Event deleted successfully');
-      fetchEvents();
+      toast.success('✅ Event deleted successfully');
+      setEvents(prev => prev.filter(e => e.id !== deleteModal.event.id));
     }
-    setDeleteModal({ isOpen: false, event: null });
+    
+    setDeleteModal({ isOpen: false, event: null, deleting: false });
   };
 
   const formatDate = (dateString) => {
@@ -173,17 +175,17 @@ const EventList = () => {
                           <div className="flex items-center justify-end gap-2">
                             <button
                               onClick={() => navigate(`/admin/events/${event.id}/edit`)}
-                              className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 p-2 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors"
-                              title="Edit"
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-300 hover:bg-blue-200 dark:hover:bg-blue-900/50 transition-colors font-medium text-sm"
+                              title="Edit Event"
                             >
-                              <FiEdit size={18} />
+                              <FiEdit size={16} /> Edit
                             </button>
                             <button
-                              onClick={() => setDeleteModal({ isOpen: true, event })}
-                              className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                              title="Delete"
+                              onClick={() => setDeleteModal({ isOpen: true, event, deleting: false })}
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-300 hover:bg-red-200 dark:hover:bg-red-900/50 transition-colors font-medium text-sm"
+                              title="Delete Event"
                             >
-                              <FiTrash2 size={18} />
+                              <FiTrash2 size={16} /> Delete
                             </button>
                           </div>
                         </td>
@@ -212,26 +214,34 @@ const EventList = () => {
         {/* Delete Confirmation Modal */}
         <Modal
           isOpen={deleteModal.isOpen}
-          onClose={() => setDeleteModal({ isOpen: false, event: null })}
-          title="Confirm Delete"
+          onClose={() => !deleteModal.deleting && setDeleteModal({ isOpen: false, event: null })}
+          title="Delete Event"
         >
           <div className="space-y-4">
-            <p className="text-gray-700 dark:text-gray-300">
-              Are you sure you want to delete <strong>{deleteModal.event?.event_name}</strong>?
-              This action cannot be undone.
-            </p>
+            <div className="flex items-start gap-3 p-4 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+              <span className="text-2xl">⚠️</span>
+              <div>
+                <p className="font-bold text-red-900 dark:text-red-100">Confirm Deletion</p>
+                <p className="text-sm text-red-700 dark:text-red-200 mt-1">
+                  Delete <strong>{deleteModal.event?.event_name}</strong>? 
+                  <br/>This cannot be undone.
+                </p>
+              </div>
+            </div>
             <div className="flex items-center gap-3 justify-end">
               <button
                 onClick={() => setDeleteModal({ isOpen: false, event: null })}
-                className="btn-secondary"
+                disabled={deleteModal.deleting}
+                className="btn-secondary disabled:opacity-50"
               >
                 Cancel
               </button>
               <button
                 onClick={handleDelete}
-                className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors"
+                disabled={deleteModal.deleting}
+                className="bg-red-600 hover:bg-red-700 disabled:bg-red-400 text-white px-4 py-2 rounded-lg transition-colors font-semibold"
               >
-                Delete
+                {deleteModal.deleting ? '🗑️ Deleting...' : '🗑️ Delete Event'}
               </button>
             </div>
           </div>

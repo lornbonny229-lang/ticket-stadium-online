@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import AdminLayout from '../../layouts/AdminLayout';
 import ProtectedRoute from '../../layouts/ProtectedRoute';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
-import { getStadiums, getEvents, createEvent, updateEvent } from '../../services/adminService';
+import { getStadiums, getEventById, createEvent, updateEvent, generateSeats } from '../../services/adminService';
 
 const EventForm = () => {
   const { id } = useParams();
@@ -29,6 +29,9 @@ const EventForm = () => {
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [fetchLoading, setFetchLoading] = useState(true);
+  const [vipPrice, setVipPrice] = useState(50);
+  const [regularPrice, setRegularPrice] = useState(20);
+  const [autoGenerateSeats, setAutoGenerateSeats] = useState(true);
 
   useEffect(() => {
     fetchInitialData();
@@ -61,28 +64,13 @@ const EventForm = () => {
 
     // If edit mode, fetch event data
     if (isEditMode) {
-      const { data: eventData, error: eventError } = await getEvents();
+      const { data: eventData, error: eventError } = await getEventById(id);
       if (eventError) {
         toast.error(eventError);
         navigate('/admin/events');
       } else {
-        // Admin API returns { success: true, data: [...] } not paginated
-        // adminService.getEvents() returns response.data which is { success: true, data: [...] }
-        let events = [];
-        
-        if (eventData?.data && Array.isArray(eventData.data)) {
-          events = eventData.data;
-        } else if (Array.isArray(eventData)) {
-          events = eventData;
-        } else {
-          console.error('EventForm - Could not extract events array. eventData:', eventData);
-          toast.error('Failed to load event data');
-          navigate('/admin/events');
-          setFetchLoading(false);
-          return;
-        }
-        
-        const event = events.find(e => e.id === parseInt(id));
+        // Backend returns { success: true, data: { ...eventFields } }
+        const event = eventData?.data;
         if (event) {
           setFormData({
             event_name: event.event_name || '',
@@ -194,18 +182,49 @@ const EventForm = () => {
       submitData.append('_method', 'PUT');
     }
 
-    const { data, error } = isEditMode
+    const { data, error, validationErrors } = isEditMode
       ? await updateEvent(id, submitData)
       : await createEvent(submitData);
 
     setLoading(false);
 
     if (error) {
-      // Show detailed error if validation failed
-      console.error('Event submission error:', error);
-      toast.error(error);
+      // If server returned field-level validation errors, show them inline
+      if (validationErrors) {
+        const fieldErrors = {};
+        Object.entries(validationErrors).forEach(([field, messages]) => {
+          fieldErrors[field] = Array.isArray(messages) ? messages[0] : messages;
+        });
+        setErrors(fieldErrors);
+        toast.error('Please fix the validation errors');
+      } else {
+        console.error('Event submission error:', error);
+        toast.error(error);
+      }
     } else {
       toast.success(`Event ${isEditMode ? 'updated' : 'created'} successfully`);
+
+      // Auto-generate seats only on create
+      if (!isEditMode && autoGenerateSeats) {
+        const stadiumId = formData.stadium_id;
+        const sectionsPayload = {
+          sections: [
+            { name: 'A', type: 'VIP',     rows: 10, seats_per_row: 20, price: vipPrice },
+            { name: 'B', type: 'VIP',     rows: 10, seats_per_row: 20, price: vipPrice },
+            { name: 'C', type: 'Regular', rows: 10, seats_per_row: 20, price: regularPrice },
+            { name: 'D', type: 'Regular', rows: 10, seats_per_row: 20, price: regularPrice },
+            { name: 'E', type: 'Regular', rows: 10, seats_per_row: 20, price: regularPrice },
+            { name: 'F', type: 'Regular', rows: 10, seats_per_row: 20, price: regularPrice },
+          ]
+        };
+        const { error: seatError } = await generateSeats(stadiumId, sectionsPayload);
+        if (seatError) {
+          toast.error(`⚠️ Event created, but seat generation failed: ${seatError}`);
+        } else {
+          toast.success('✅ 1200 seats generated');
+        }
+      }
+
       navigate('/admin/events');
     }
   };
@@ -413,6 +432,59 @@ const EventForm = () => {
                   </select>
                 </div>
               </div>
+
+              {/* Auto-Generate Seats (create mode only) */}
+              {!isEditMode && (
+                <div className="space-y-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-700">
+                  <h3 className="text-sm font-semibold text-blue-800 dark:text-blue-300">Auto-Generate Seats</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* VIP Seat Price */}
+                    <div>
+                      <label htmlFor="vip_price" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        VIP Seat Price <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        id="vip_price"
+                        value={vipPrice}
+                        onChange={(e) => setVipPrice(Number(e.target.value))}
+                        className="input-field"
+                        placeholder="VIP seat price"
+                        step="0.01"
+                        min="0"
+                      />
+                    </div>
+                    {/* Regular Seat Price */}
+                    <div>
+                      <label htmlFor="regular_price" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Regular Seat Price <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        id="regular_price"
+                        value={regularPrice}
+                        onChange={(e) => setRegularPrice(Number(e.target.value))}
+                        className="input-field"
+                        placeholder="Regular seat price"
+                        step="0.01"
+                        min="0"
+                      />
+                    </div>
+                  </div>
+                  {/* Checkbox */}
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoGenerateSeats}
+                      onChange={(e) => setAutoGenerateSeats(e.target.checked)}
+                      className="w-4 h-4 rounded border-gray-300 text-blue-600"
+                    />
+                    <span className="text-sm text-gray-700 dark:text-gray-300">
+                      Auto-generate seats for this stadium (6 sections × 10 rows × 20 seats = 1,200 seats)
+                    </span>
+                  </label>
+                </div>
+              )}
 
               {/* Event Image */}
               <div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import CustomerLayout from '../layouts/CustomerLayout';
+import { FaqSection } from '../layouts/Footer';
 import { FiMail, FiPhone, FiMapPin, FiClock, FiFacebook, FiInstagram, FiSend, FiCheckCircle } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../api/axios';
@@ -234,6 +235,10 @@ const ContactUs = () => {
             </div>
           </div>
         </div>
+      </div>
+      {/* FAQ Section */}
+      <div className="mt-12 -mx-4 sm:-mx-6">
+        <FaqSection light={true} />
       </div>
     </CustomerLayout>
   );

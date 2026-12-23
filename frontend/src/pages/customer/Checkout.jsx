@@ -13,7 +13,7 @@ const Checkout = () => {
   const { user } = useAuth();
   const { addNotification } = useNotifications();
   const { event, selectedSeats, totalAmount } = location.state || {};
-  
+
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [processing, setProcessing] = useState(false);
 
@@ -32,10 +32,6 @@ const Checkout = () => {
   const tax = totalAmount * 0.03;
   const finalTotal = totalAmount + serviceFee + tax;
 
-  const paymentMethods = [
-    { id: 'KHQR', name: 'KHQR', icon: '📱' },
-  ];
-
   const handleConfirmBooking = async () => {
     if (!agreedToTerms) {
       toast.error('Please agree to terms and conditions');
@@ -43,16 +39,16 @@ const Checkout = () => {
     }
 
     setProcessing(true);
-    
+
     try {
       // Create booking only — payment (including QR) happens on the Payment page
       const bookingResponse = await api.post('/bookings', {
         event_id: event.id,
-        seat_ids: selectedSeats.map(s => s.id)
+        seat_ids: selectedSeats.map(s => s.id),
       });
-      
+
       const booking = bookingResponse.data.data;
-      
+
       // Notify user that booking was created
       addNotification({
         title: '🎟️ Booking Created!',
@@ -63,10 +59,12 @@ const Checkout = () => {
 
       toast.success('Booking created! Complete payment to confirm.');
       navigate(`/payment/${booking.id}`);
-      
     } catch (error) {
       console.error('Booking error:', error);
-      toast.error(error.response?.data?.message || 'Booking failed. Please try again.');
+      const msg = error.response?.data?.message || error.response?.data?.errors
+        ? Object.values(error.response?.data?.errors || {}).flat().join(', ')
+        : 'Booking failed. Please try again.';
+      toast.error(error.response?.data?.message || msg);
     } finally {
       setProcessing(false);
     }
@@ -107,8 +105,11 @@ const Checkout = () => {
           <h2 className="text-xl font-semibold mb-4">Event Details</h2>
           <div className="flex gap-4">
             {event.event_image && (
-              <img src={event.event_image} alt={event.event_name} 
-                   className="w-32 h-32 object-cover rounded" />
+              <img
+                src={event.event_image}
+                alt={event.event_name}
+                className="w-32 h-32 object-cover rounded"
+              />
             )}
             <div>
               <h3 className="font-bold text-lg">{event.event_name}</h3>
@@ -169,20 +170,6 @@ const Checkout = () => {
           </div>
         </div>
 
-        {/* Payment Method — handled on next page */}
-        <div className="card">
-          <h2 className="text-xl font-semibold mb-2">Payment Method</h2>
-          <div className="p-4 bg-blue-50 dark:bg-blue-900/30 rounded-lg flex items-center gap-3">
-            <span className="text-2xl">📱</span>
-            <div>
-              <p className="font-semibold text-sm">KHQR / Bakong & more</p>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                You'll choose your payment method and scan the QR code on the next page
-              </p>
-            </div>
-          </div>
-        </div>
-
         {/* Terms & Confirm */}
         <div className="card">
           <label className="flex items-start gap-2 cursor-pointer">
@@ -198,14 +185,14 @@ const Checkout = () => {
           </label>
 
           <div className="flex gap-4 mt-6">
-            <button 
-              onClick={() => navigate(-1)} 
+            <button
+              onClick={() => navigate(-1)}
               className="btn-secondary flex-1"
               disabled={processing}
             >
               ← Back
             </button>
-            <button 
+            <button
               onClick={handleConfirmBooking}
               disabled={processing}
               className="btn-primary flex-1 flex items-center justify-center gap-2"

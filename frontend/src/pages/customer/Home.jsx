@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import CustomerLayout from '../../layouts/CustomerLayout';
 import EventCard from '../../components/shared/EventCard';
 import { getEvents } from '../../services/eventService';
-import { getAllContent, getPromotionalOffers } from '../../services/homepageCMSService';
+import { getAllContent } from '../../services/homepageCMSService';
 
 /* ─── asset helper ─────────────────────────────────────────────────────────── */
 const assetUrl = (path) => {
@@ -119,7 +119,6 @@ const Home = () => {
   const navigate = useNavigate();
   const [search, setSearch]   = useState('');
   const [events, setEvents]   = useState([]);
-  const [promos, setPromos]   = useState([]);
   const [loading, setLoading] = useState(true);
   const [cms, setCms]         = useState({ hero: null, about: null, services: [], menu: [], testimonials: [] });
   const [activeAthlete, setActiveAthlete] = useState(0);
@@ -131,13 +130,11 @@ const Home = () => {
   }, []);
 
   const fetchAll = async () => {
-    const start = Date.now();
     setLoading(true);
     try {
-      const [cmsRes, evRes, promoRes] = await Promise.allSettled([
+      const [cmsRes, evRes] = await Promise.allSettled([
         getAllContent(),
         getEvents({ limit: 6, status: 'upcoming' }),
-        getPromotionalOffers(),
       ]);
       if (cmsRes.status === 'fulfilled' && cmsRes.value?.data?.data) {
         const { sections = [], items = [] } = cmsRes.value.data.data;
@@ -159,11 +156,8 @@ const Home = () => {
             : Array.isArray(d) ? d : []
         );
       }
-      if (promoRes.status === 'fulfilled' && promoRes.value?.data?.data) {
-        setPromos(promoRes.value.data.data);
-      }
     } catch (err) {
-      // errors handled per-request above via allSettled
+      console.error('fetchAll error:', err);
     } finally {
       setLoading(false);
     }
@@ -512,66 +506,6 @@ const Home = () => {
           ))}
         </div>
       </section>
-
-      {/* ══════════════════════════════════════════════════════════════════════
-          PROMOTIONAL OFFERS
-      ══════════════════════════════════════════════════════════════════════ */}
-      {promos.length > 0 && (
-        <section className="py-20 -mx-4 px-4" style={{ background: 'linear-gradient(180deg,#0e0b04,#060401)' }}>
-          <div className="max-w-7xl mx-auto">
-            <div className="text-center mb-12">
-              <p className="section-eyebrow mb-3">── ការផ្ដល់ជូនពិសេស ──</p>
-              <h2 className="text-4xl md:text-5xl font-black text-white mb-3">
-                Special <span style={{ color: '#fbbf24' }}>Offers</span>
-              </h2>
-              <p className="text-gray-400 max-w-lg mx-auto text-sm">
-                ប្រើប្រាស់កូដបញ្ចុះតម្លៃពិសេស — Use these promo codes at checkout to save on your tickets
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {promos.map((promo) => (
-                <div key={promo.id}
-                  className="relative overflow-hidden rounded-3xl p-7 group hover:-translate-y-2 transition-all duration-300"
-                  style={{ background: 'linear-gradient(160deg,#120e03,#1a1200)', border: `1px solid ${promo.badge_color || '#fbbf24'}44` }}>
-                  {/* Top accent line */}
-                  <div className="absolute top-0 left-0 right-0 h-1 rounded-t-3xl"
-                    style={{ background: `linear-gradient(90deg, transparent, ${promo.badge_color || '#fbbf24'}, transparent)` }}/>
-                  {/* Badge */}
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-black mb-4"
-                    style={{ background: (promo.badge_color || '#fbbf24') + '22', color: promo.badge_color || '#fbbf24', border: `1px solid ${promo.badge_color || '#fbbf24'}55` }}>
-                    🏷️ {promo.badge_text || 'OFFER'}
-                  </div>
-                  {/* Discount */}
-                  <div className="text-4xl font-black mb-3" style={{ color: promo.badge_color || '#fbbf24' }}>
-                    {promo.discount_text}
-                  </div>
-                  <h3 className="text-xl font-black text-white mb-2">{promo.title}</h3>
-                  <p className="text-gray-400 text-sm leading-relaxed mb-6">{promo.description}</p>
-                  {/* Promo code */}
-                  {promo.code && (
-                    <div className="flex items-center gap-3 p-3 rounded-2xl"
-                      style={{ background: '#060401', border: `1px dashed ${promo.badge_color || '#fbbf24'}66` }}>
-                      <span className="text-xs text-gray-400">Promo Code:</span>
-                      <span className="font-black text-sm tracking-widest" style={{ color: promo.badge_color || '#fbbf24' }}>
-                        {promo.code}
-                      </span>
-                    </div>
-                  )}
-                  {/* Valid until */}
-                  {promo.valid_until && (
-                    <p className="text-xs text-gray-500 mt-3">
-                      Valid until {new Date(promo.valid_until).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                    </p>
-                  )}
-                  {/* Hover glow */}
-                  <div className="absolute -inset-1 rounded-3xl -z-10 opacity-0 group-hover:opacity-30 blur-xl transition-opacity"
-                    style={{ background: promo.badge_color || '#fbbf24' }}/>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* ══════════════════════════════════════════════════════════════════════
           UPCOMING EVENTS

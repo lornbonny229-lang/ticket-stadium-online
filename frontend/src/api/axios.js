@@ -7,8 +7,7 @@ const cache = new Map();
 const CACHE_TTL = 30_000; // 30 seconds
 
 const CACHEABLE = [
-  '/events?',
-  '/events/page',
+  '/events',
   '/stadiums',
   '/hero-banners',
   '/promotional-offers',
