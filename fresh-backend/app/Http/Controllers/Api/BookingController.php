@@ -9,6 +9,7 @@ use App\Models\Seat;
 use App\Models\Event;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class BookingController extends Controller
@@ -16,9 +17,9 @@ class BookingController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'event_id' => 'required|exists:events,id',
+            'event_id' => 'required|integer|exists:events,id',
             'seat_ids' => 'required|array|min:1|max:10',
-            'seat_ids.*' => 'exists:seats,id|distinct',
+            'seat_ids.*' => 'required|integer|exists:seats,id|distinct',
         ]);
 
         if ($validator->fails()) {
@@ -30,65 +31,129 @@ class BookingController extends Controller
         }
 
         try {
-            DB::beginTransaction();
+            $booking = DB::transaction(function () use ($request) {
 
-            $event = Event::findOrFail($request->event_id);
-            $seatIds = $request->seat_ids;
+                $event = Event::findOrFail($request->event_id);
 
-            // Check if seats are already booked
-            $bookedSeatIds = BookingDetail::whereHas('booking', function ($query) use ($request) {
-                $query->where('event_id', $request->event_id)
-                      ->whereIn('booking_status', ['pending', 'confirmed']);
-            })->whereIn('seat_id', $seatIds)->pluck('seat_id')->toArray();
+                $seatIds = collect($request->seat_ids)
+                    ->map(fn ($id) => (int) $id)
+                    ->sort()
+                    ->values()
+                    ->all();
 
-            $seats = Seat::whereIn('id', $seatIds)
-                ->where('stadium_id', $event->stadium_id)
-                ->get();
-            $hasUnavailableSeat = $seats->count() !== count($seatIds)
-                || $seats->contains(fn ($seat) => $seat->status !== 'available');
+                /*
+                 * Lock the selected seat records.
+                 *
+                 * Requests selecting the same seats must wait
+                 * for the existing transaction to finish.
+                 */
+                $seats = Seat::whereIn('id', $seatIds)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
 
-            if (count($bookedSeatIds) > 0 || $hasUnavailableSeat) {
-                DB::rollBack();
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Some seats are no longer available'
-                ], 422);
-            }
+                // Check all seats exist
+                if ($seats->count() !== count($seatIds)) {
+                    abort(422, 'One or more selected seats could not be found.');
+                }
 
-            $totalAmount = 0;
+                // Check seats belong to the event's stadium
+                foreach ($seats as $seat) {
+                    if ((int) $seat->stadium_id !== (int) $event->stadium_id) {
+                        abort(
+                            422,
+                            'Selected seats do not belong to this event stadium.'
+                        );
+                    }
+                }
 
-            foreach ($seats as $seat) {
-                $price = $seat->seat_type === 'VIP' ? $event->ticket_price * 2 : $event->ticket_price;
-                $totalAmount += $price;
-            }
+                /*
+                 * Check whether seats are already booked
+                 * for this particular event.
+                 */
+                $bookedSeatIds = BookingDetail::whereHas(
+                    'booking',
+                    function ($query) use ($event) {
+                        $query->where('event_id', $event->id)
+                            ->whereIn('booking_status', [
+                                'pending',
+                                'confirmed'
+                            ]);
+                    }
+                )
+                    ->whereIn('seat_id', $seatIds)
+                    ->pluck('seat_id')
+                    ->toArray();
 
-            // Create booking
-            $booking = Booking::create([
-                'user_id' => $request->user()->id,
-                'event_id' => $request->event_id,
-                'booking_date' => now(),
-                'total_amount' => $totalAmount,
-                'booking_status' => 'pending',
-            ]);
+                if (count($bookedSeatIds) > 0) {
+                    abort(
+                        422,
+                        'Some seats are already booked for this event. Please select different seats.'
+                    );
+                }
 
-            // Generate booking number
-            $bookingNumber = 'BK-' . date('Y') . '-' . str_pad($booking->id, 4, '0', STR_PAD_LEFT);
-            $booking->update(['booking_number' => $bookingNumber]);
+                // Calculate total amount
+                $totalAmount = 0;
 
-            // Create booking details
-            foreach ($seats as $seat) {
-                $price = $seat->seat_type === 'VIP' ? $event->ticket_price * 2 : $event->ticket_price;
-                
-                BookingDetail::create([
-                    'booking_id' => $booking->id,
-                    'seat_id' => $seat->id,
-                    'ticket_price' => $price,
+                foreach ($seats as $seat) {
+                    $seatPrice = isset($seat->price) && $seat->price > 0
+                        ? $seat->price
+                        : (
+                            $seat->seat_type === 'VIP'
+                                ? $event->ticket_price * 2
+                                : $event->ticket_price
+                        );
+
+                    $totalAmount += $seatPrice;
+                }
+
+                /*
+                 * Generate booking number BEFORE inserting.
+                 *
+                 * This fixes:
+                 * Field 'booking_number' doesn't have a default value.
+                 */
+                $bookingNumber = 'BK-'
+                    . now()->format('Ymd')
+                    . '-'
+                    . strtoupper(bin2hex(random_bytes(8)));
+
+                // Create booking
+                $booking = Booking::create([
+                    'user_id' => $request->user()->id,
+                    'event_id' => $event->id,
+                    'booking_number' => $bookingNumber,
+                    'booking_date' => now(),
+                    'total_amount' => $totalAmount,
+                    'booking_status' => 'pending',
                 ]);
-            }
 
-            DB::commit();
+                // Create booking details
+                foreach ($seats as $seat) {
 
-            $booking->load(['bookingDetails.seat', 'event.stadium']);
+                    $seatPrice = isset($seat->price) && $seat->price > 0
+                        ? $seat->price
+                        : (
+                            $seat->seat_type === 'VIP'
+                                ? $event->ticket_price * 2
+                                : $event->ticket_price
+                        );
+
+                    BookingDetail::create([
+                        'booking_id' => $booking->id,
+                        'seat_id' => $seat->id,
+                        'ticket_price' => $seatPrice,
+                    ]);
+                }
+
+                return $booking;
+
+            }, 3);
+
+            $booking->load([
+                'bookingDetails.seat',
+                'event.stadium'
+            ]);
 
             return response()->json([
                 'success' => true,
@@ -96,35 +161,82 @@ class BookingController extends Controller
                 'data' => $booking
             ], 201);
 
-        } catch (\Exception $e) {
-            DB::rollBack();
+        } catch (\Illuminate\Http\Exceptions\HttpResponseException $e) {
+            throw $e;
+
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Booking failed: ' . $e->getMessage()
+                'message' => $e->getMessage()
+            ], $e->getStatusCode());
+
+        } catch (\Throwable $e) {
+
+            Log::error('Booking creation failed', [
+                'error' => $e->getMessage(),
+                'event_id' => $request->event_id,
+                'user_id' => $request->user()?->id,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Booking failed. Please try again.'
             ], 500);
         }
     }
 
     public function index(Request $request)
     {
-        $bookings = Booking::where('user_id', $request->user()->id)
-            ->with(['event.stadium', 'bookingDetails.seat', 'payment', 'ticket'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
+        try {
+            $bookings = Booking::where(
+                'user_id',
+                $request->user()->id
+            )
+                ->with([
+                    'event.stadium',
+                    'bookingDetails.seat',
+                    'payment',
+                    'ticket'
+                ])
+                ->orderBy('created_at', 'desc')
+                ->paginate(10);
 
-        return response()->json([
-            'success' => true,
-            'data' => $bookings
-        ]);
+            return response()->json([
+                'success' => true,
+                'data' => $bookings
+            ]);
+
+        } catch (\Throwable $e) {
+
+            Log::error('Failed to load bookings', [
+                'error' => $e->getMessage(),
+                'user_id' => $request->user()?->id,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to load bookings.'
+            ], 500);
+        }
     }
 
     public function show(Request $request, $id)
     {
-        $booking = Booking::with(['event.stadium', 'bookingDetails.seat', 'payment', 'ticket'])
-            ->findOrFail($id);
+        $booking = Booking::with([
+            'event.stadium',
+            'bookingDetails.seat',
+            'payment',
+            'ticket'
+        ])->findOrFail($id);
 
-        // Check if user owns this booking or is admin
-        if ($booking->user_id !== $request->user()->id && !$request->user()->isAdmin()) {
+        $user = $request->user();
+
+        // Check authorization
+        if (
+            (int) $booking->user_id !== (int) $user->id
+            && !$user->isAdmin()
+            && $user->role !== 'staff'
+        ) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized'
@@ -139,10 +251,15 @@ class BookingController extends Controller
 
     public function cancel(Request $request, $id)
     {
-        $booking = Booking::findOrFail($id);
+        $booking = Booking::with('payment')->findOrFail($id);
 
-        // Check if user owns this booking
-        if ($booking->user_id !== $request->user()->id && !$request->user()->isAdmin()) {
+        $user = $request->user();
+
+        // Check authorization
+        if (
+            (int) $booking->user_id !== (int) $user->id
+            && !$user->isAdmin()
+        ) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized'
@@ -156,14 +273,20 @@ class BookingController extends Controller
             ], 422);
         }
 
-        if ($booking->booking_status === 'confirmed' && $booking->payment && $booking->payment->isCompleted()) {
+        if (
+            $booking->booking_status === 'confirmed'
+            && $booking->payment
+            && $booking->payment->isCompleted()
+        ) {
             return response()->json([
                 'success' => false,
                 'message' => 'Cannot cancel confirmed booking with completed payment'
             ], 422);
         }
 
-        $booking->update(['booking_status' => 'cancelled']);
+        $booking->update([
+            'booking_status' => 'cancelled'
+        ]);
 
         return response()->json([
             'success' => true,

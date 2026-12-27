@@ -25,8 +25,14 @@ use App\Http\Controllers\Api\Admin\PaymentSettingsController;
 
 use App\Http\Controllers\Api\ContactController;
 
+use App\Http\Controllers\Api\Admin\ExtraQrCodeController;
+use App\Http\Controllers\Api\NotificationController;
+
 // Contact messages (public submit)
 Route::post('/contact', [ContactController::class, 'store']);
+
+// Public extra bank QR codes
+Route::get('/extra-qr-codes', [ExtraQrCodeController::class, 'publicIndex']);
 
 // Public routes
 Route::post('/auth/register', [AuthController::class, 'register']);
@@ -94,9 +100,53 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/tickets/verify', [TicketController::class, 'verify']);
     Route::get('/tickets/code/{ticketCode}', [TicketController::class, 'getByCode']);
     Route::post('/tickets/{bookingId}/resend', [TicketController::class, 'resendEmail']);
+
+    // Notifications (mark-all-read must be declared before {id}/read)
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications', [NotificationController::class, 'store']);
+    Route::put('/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead']);
+    Route::put('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
 });
 
-// Admin routes
+// Staff routes
+Route::middleware(['auth:sanctum', 'staff'])->prefix('staff')->group(function () {
+    // All bookings (staff can see all)
+    Route::get('/bookings', [\App\Http\Controllers\Api\Admin\BookingController::class, 'index']);
+    Route::get('/bookings/{id}', [\App\Http\Controllers\Api\Admin\BookingController::class, 'show']);
+    Route::put('/bookings/{id}/status', [\App\Http\Controllers\Api\Admin\BookingController::class, 'updateStatus']);
+    // Payments
+    Route::get('/payments', function(\Illuminate\Http\Request $request) {
+        $payments = \Illuminate\Support\Facades\DB::table('payments')
+            ->join('bookings','payments.booking_id','=','bookings.id')
+            ->join('users','bookings.user_id','=','users.id')
+            ->join('events','bookings.event_id','=','events.id')
+            ->select(
+                'payments.*',
+                'bookings.booking_number','bookings.booking_status',
+                'users.name as customer_name','users.email as customer_email',
+                'events.event_name'
+            )
+            ->orderBy('payments.created_at','desc')
+            ->paginate(20);
+        return response()->json(['success'=>true,'data'=>$payments]);
+    });
+    // Dashboard stats
+    Route::get('/stats', function(\Illuminate\Http\Request $request) {
+        $today = now()->format('Y-m-d');
+        return response()->json(['success'=>true,'data'=>[
+            'today_bookings'  => \Illuminate\Support\Facades\DB::table('bookings')->whereDate('created_at',$today)->count(),
+            'total_bookings'  => \Illuminate\Support\Facades\DB::table('bookings')->count(),
+            'confirmed'       => \Illuminate\Support\Facades\DB::table('bookings')->where('booking_status','confirmed')->count(),
+            'pending'         => \Illuminate\Support\Facades\DB::table('bookings')->where('booking_status','pending')->count(),
+            'today_revenue'   => \Illuminate\Support\Facades\DB::table('payments')->join('bookings','payments.booking_id','=','bookings.id')->whereDate('payments.created_at',$today)->where('payments.payment_status','completed')->sum('payments.amount'),
+            'total_revenue'   => \Illuminate\Support\Facades\DB::table('payments')->where('payment_status','completed')->sum('amount'),
+            'recent_bookings' => \Illuminate\Support\Facades\DB::table('bookings')->join('users','bookings.user_id','=','users.id')->join('events','bookings.event_id','=','events.id')->select('bookings.*','users.name as user_name','events.event_name')->orderBy('bookings.created_at','desc')->limit(8)->get(),
+        ]]);
+    });
+    // Ticket verify
+    Route::post('/verify-ticket', [\App\Http\Controllers\Api\TicketController::class, 'verify']);
+});
+
 Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
     // Dashboard
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
@@ -114,12 +164,15 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     Route::post('/events', [AdminEventController::class, 'store']);
     Route::get('/events/{id}', [AdminEventController::class, 'show']);
     Route::put('/events/{id}', [AdminEventController::class, 'update']);
+    Route::post('/events/{id}', [AdminEventController::class, 'update']);
     Route::delete('/events/{id}', [AdminEventController::class, 'destroy']);
     Route::put('/events/{id}/status', [AdminEventController::class, 'updateStatus']);
     
     // Seat Management
     Route::get('/seats', [AdminSeatController::class, 'index']);
     Route::post('/seats/generate', [AdminSeatController::class, 'generateSeats']);
+    Route::post('/seats/bulk-update', [AdminSeatController::class, 'bulkUpdate']);
+    Route::put('/seats/{id}', [AdminSeatController::class, 'update']);
     Route::put('/seats/{id}/status', [AdminSeatController::class, 'updateStatus']);
     Route::delete('/seats/{id}', [AdminSeatController::class, 'destroy']);
     
@@ -181,6 +234,14 @@ Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function ()
     Route::get('/contact-messages', [ContactController::class, 'index']);
     Route::put('/contact-messages/{id}/read', [ContactController::class, 'markRead']);
     Route::delete('/contact-messages/{id}', [ContactController::class, 'destroy']);
+
+    // Extra Bank QR Codes
+    Route::get('/extra-qr-codes', [ExtraQrCodeController::class, 'index']);
+    Route::post('/extra-qr-codes', [ExtraQrCodeController::class, 'store']);
+    Route::post('/extra-qr-codes/{id}/update', [ExtraQrCodeController::class, 'update']);
+    Route::put('/extra-qr-codes/{id}', [ExtraQrCodeController::class, 'update']);
+    Route::put('/extra-qr-codes/{id}/toggle', [ExtraQrCodeController::class, 'toggle']);
+    Route::delete('/extra-qr-codes/{id}', [ExtraQrCodeController::class, 'destroy']);
 
     // Payment Settings (Bakong / Telegram)
     Route::get('/payment-settings', [PaymentSettingsController::class, 'index']);

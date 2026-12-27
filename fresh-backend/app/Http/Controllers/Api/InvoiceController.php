@@ -19,7 +19,7 @@ class InvoiceController extends Controller
             'ticket',
         ])->findOrFail($bookingId);
 
-        if ($booking->user_id !== $request->user()->id) {
+        if ($booking->user_id !== $request->user()->id && !in_array($request->user()->role, ['admin','staff'])) {
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 

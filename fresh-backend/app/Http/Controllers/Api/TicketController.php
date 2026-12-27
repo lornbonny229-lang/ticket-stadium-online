@@ -67,10 +67,12 @@ class TicketController extends Controller
                 'ticket'
             ])->findOrFail($bookingId);
 
-            // Check if user owns this booking
-            if ($booking->user_id !== auth()->id()) {
+            // Check if user owns this booking (allow admin and staff to view any)
+            $user = auth()->user();
+            if ($booking->user_id !== $user->id && $user->role !== 'admin' && $user->role !== 'staff') {
                 return response()->json([
-                    'message' => 'Unauthorized access to this booking'
+                    'success' => false,
+                    'message' => 'This ticket does not belong to your account.'
                 ], 403);
             }
 
@@ -115,10 +117,12 @@ class TicketController extends Controller
                 'payment'
             ])->findOrFail($bookingId);
 
-            // Check if user owns this booking
-            if ($booking->user_id !== auth()->id()) {
+            // Check if user owns this booking (allow admin and staff to view any)
+            $user = auth()->user();
+            if ($booking->user_id !== $user->id && $user->role !== 'admin' && $user->role !== 'staff') {
                 return response()->json([
-                    'message' => 'Unauthorized access to this booking'
+                    'success' => false,
+                    'message' => 'This ticket does not belong to your account.'
                 ], 403);
             }
 
@@ -158,10 +162,12 @@ class TicketController extends Controller
                 'ticket'
             ])->findOrFail($bookingId);
 
-            // Check if user owns this booking
-            if ($booking->user_id !== auth()->id()) {
+            // Check if user owns this booking (allow admin and staff to view any)
+            $user = auth()->user();
+            if ($booking->user_id !== $user->id && $user->role !== 'admin' && $user->role !== 'staff') {
                 return response()->json([
-                    'message' => 'Unauthorized access to this booking'
+                    'success' => false,
+                    'message' => 'This ticket does not belong to your account.'
                 ], 403);
             }
 

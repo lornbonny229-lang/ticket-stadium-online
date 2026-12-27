@@ -11,35 +11,52 @@ class EventController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Event::with('stadium');
+        try {
+            $query = Event::with('stadium');
 
-        if ($request->has('status')) {
-            $query->where('status', $request->status);
+            if ($request->has('status')) {
+                $query->where('status', $request->status);
+            }
+
+            if ($request->has('sport_type')) {
+                $query->where('sport_type', $request->sport_type);
+            }
+
+            if ($request->has('search')) {
+                $query->where('event_name', 'like', '%' . $request->search . '%');
+            }
+
+            if ($request->has('stadium_id')) {
+                $query->where('stadium_id', $request->stadium_id);
+            }
+
+            $limit = min((int)$request->get('limit', 12), 100);
+            $events = $query->orderBy('event_date', 'asc')->paginate($limit);
+
+            return response()->json([
+                'success' => true,
+                'data' => $events
+            ])->header('Cache-Control', 'public, max-age=30');
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to fetch events: ' . $e->getMessage(),
+                'data' => []
+            ], 500);
         }
-
-        if ($request->has('sport_type')) {
-            $query->where('sport_type', $request->sport_type);
-        }
-
-        if ($request->has('search')) {
-            $query->where('event_name', 'like', '%' . $request->search . '%');
-        }
-
-        if ($request->has('stadium_id')) {
-            $query->where('stadium_id', $request->stadium_id);
-        }
-
-        $events = $query->orderBy('event_date', 'asc')->paginate(12);
-
-        return response()->json([
-            'success' => true,
-            'data' => $events
-        ])->header('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     }
 
     public function show($id)
     {
-        $event = Event::with(['stadium', 'stadium.seats'])->findOrFail($id);
+        try {
+            $event = Event::with(['stadium', 'stadium.seats'])->findOrFail($id);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Event not found'
+            ], 404);
+        }
 
         // Calculate available seats
         $bookedSeatIds = BookingDetail::whereHas('booking', function ($query) use ($id) {
