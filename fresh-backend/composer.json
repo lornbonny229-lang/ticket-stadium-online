@@ -6,6 +6,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
+        "ext-pdo_mysql": "*",
         "barryvdh/laravel-dompdf": "^3.1",
         "endroid/qr-code": "^4.0",
         "fidele007/bakong-khqr-php": "^1.2",
