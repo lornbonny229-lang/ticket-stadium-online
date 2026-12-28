@@ -301,15 +301,16 @@ Route::middleware(['auth:sanctum'])->group(function () {
         'show'
     ]);
 
+    // Staff only: these return another customer's ticket and booking.
     Route::get('/tickets/code/{ticketCode}', [
         TicketController::class,
         'getByCode'
-    ]);
+    ])->middleware('staff');
 
     Route::post('/tickets/verify', [
         TicketController::class,
         'verify'
-    ]);
+    ])->middleware('staff');
 
     Route::get('/tickets/{bookingId}/download-pdf', [
         TicketController::class,

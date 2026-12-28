@@ -9,7 +9,7 @@ import { getAllContent } from '../../services/homepageCMSService';
 const assetUrl = (path) => {
   if (!path) return '';
   if (path.startsWith('http')) return path;
-  return `${import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000'}${path}`;
+  return `${import.meta.env.VITE_BACKEND_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '')}${path}`;
 };
 
 /* ─── Khmer / Cambodian athlete + football images ──────────────────────────── */

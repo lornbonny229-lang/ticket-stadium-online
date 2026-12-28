@@ -10,7 +10,7 @@ import { FiDownload, FiMapPin, FiCalendar, FiClock, FiUser, FiCreditCard, FiHash
 import { IoTicketOutline } from 'react-icons/io5';
 import InvoiceDownload from '../../components/shared/InvoiceDownload';
 
-const BACKEND = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
+const BACKEND = import.meta.env.VITE_BACKEND_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '');
 
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
 const fmtTime = (t) => t ? t.substring(0, 5) : '—';

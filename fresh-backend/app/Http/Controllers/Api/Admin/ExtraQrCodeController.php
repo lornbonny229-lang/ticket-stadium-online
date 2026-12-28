@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -12,16 +13,16 @@ class ExtraQrCodeController extends Controller
     private function ensureTable()
     {
         if (!Schema::hasTable('extra_qr_codes')) {
-            DB::statement("CREATE TABLE IF NOT EXISTS extra_qr_codes (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                bank_name VARCHAR(255) NOT NULL,
-                account_name VARCHAR(255) NOT NULL,
-                account_number VARCHAR(255),
-                image_url VARCHAR(500),
-                is_active INTEGER DEFAULT 1,
-                created_at DATETIME,
-                updated_at DATETIME
-            )");
+            // Schema builder, so it works on MySQL as well as SQLite.
+            Schema::create('extra_qr_codes', function (Blueprint $table) {
+                $table->id();
+                $table->string('bank_name');
+                $table->string('account_name');
+                $table->string('account_number')->nullable();
+                $table->string('image_url', 500)->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
         }
     }
 

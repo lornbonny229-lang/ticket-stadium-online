@@ -6,7 +6,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import toast from 'react-hot-toast';
 import api from '../../api/axios';
 
-const BACKEND = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
+const BACKEND = import.meta.env.VITE_BACKEND_URL || (import.meta.env.DEV ? 'http://localhost:8000' : '');
 
 const BANK_OPTIONS = [
   'ABA Bank', 'ACLEDA Bank', 'Bakong / KHQR', 'Wing Bank',
