@@ -134,29 +134,16 @@ const MyBookings = () => {
                       {booking.booking_status === 'confirmed' && booking.ticket && (
                         <button 
                           onClick={async () => {
+                            // Open the tab first so the browser does not block it.
+                            const tab = window.open('', '_blank');
                             try {
-                              // IMPORTANT: Token is stored as 'auth_token' not 'token'
-                              const token = localStorage.getItem('auth_token');
-                              
-                              // Debug: Check if token exists
-                              if (!token) {
-                                toast.error('Please login again. Your session may have expired.');
-                                console.error('No token found in localStorage');
-                                return;
-                              }
-                              
-                              console.log('Token found, length:', token.length);
-                              
-                              const apiUrl = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '');
-                              
-                              // Open in new tab with token in URL
-                              const downloadUrl = `${apiUrl}/api/tickets/${booking.id}/download-pdf?token=${token}`;
-                              
-                              window.open(downloadUrl, '_blank');
-                              
-                              toast.success('Opening ticket in new tab. Use Print to save as PDF.');
-                            } catch (error) {
-                              console.error('PDF view error:', error);
+                              const res = await api.get(`/tickets/${booking.id}/download-pdf`, { responseType: 'blob' });
+                              const url = URL.createObjectURL(new Blob([res.data], { type: 'text/html' }));
+                              if (tab) tab.location = url;
+                              else window.location.assign(url);
+                              toast.success('Use Print to save the ticket as PDF.');
+                            } catch {
+                              tab?.close();
                               toast.error('Failed to open ticket view.');
                             }
                           }}
@@ -166,6 +153,12 @@ const MyBookings = () => {
                         </button>
                       )}
                       
+                      {booking.booking_status === 'pending' && (
+                        <button onClick={() => navigate(`/payment/${booking.id}`)} className="btn-primary">
+                          {booking.payment?.payment_status === 'pending' ? 'Payment status' : 'Pay now'}
+                        </button>
+                      )}
+
                       {booking.booking_status === 'pending' && (
                         <button 
                           onClick={async () => {

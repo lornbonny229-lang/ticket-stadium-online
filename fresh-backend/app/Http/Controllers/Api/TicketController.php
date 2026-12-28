@@ -6,8 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Ticket;
 use Illuminate\Http\Request;
-// Temporarily comment out DomPDF until installed
-// use Barryvdh\DomPDF\Facade\Pdf;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class TicketController extends Controller
 {

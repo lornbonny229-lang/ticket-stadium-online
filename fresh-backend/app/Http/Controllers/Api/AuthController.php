@@ -124,7 +124,7 @@ class AuthController extends Controller
         if (!$user || !Hash::check($request->password, $user->password)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Invalid credentials'
+                'message' => 'Wrong email or password. No account yet? Press Register.'
             ], 401);
         }
 

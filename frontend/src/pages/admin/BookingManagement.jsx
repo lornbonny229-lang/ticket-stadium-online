@@ -90,6 +90,21 @@ const BookingManagement = () => {
     }
   };
 
+  const handleApprove = async (booking) => {
+    const ref = booking.payment?.transaction_code;
+    if (!confirm(ref
+      ? `Did the money with reference ${ref} arrive in your bank? Approving issues the ticket.`
+      : 'No payment reference was sent. Approve only if you received the money.')) return;
+
+    const { error: err } = await updateBookingStatus(booking.id, 'confirmed');
+    if (err) {
+      toast.error(err);
+    } else {
+      toast.success('Approved. Ticket issued.');
+      fetchBookings();
+    }
+  };
+
   const handleRefund = async (booking) => {
     if (!confirm(`Are you sure you want to refund booking #${booking.id}?`)) return;
 
@@ -155,7 +170,6 @@ const BookingManagement = () => {
                   <option value="pending">Pending</option>
                   <option value="confirmed">Confirmed</option>
                   <option value="cancelled">Cancelled</option>
-                  <option value="completed">Completed</option>
                 </select>
               </div>
             </div>
@@ -212,6 +226,9 @@ const BookingManagement = () => {
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap">
                             <StatusBadge status={booking.booking_status} />
+                            {booking.booking_status === 'pending' && booking.payment && (
+                              <p className="text-xs mt-1 text-amber-600">Paid? Ref: {booking.payment.transaction_code}</p>
+                            )}
                           </td>
                           <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                             <div className="flex items-center justify-end gap-2">
@@ -222,6 +239,14 @@ const BookingManagement = () => {
                               >
                                 <FiEye size={18} />
                               </button>
+                              {booking.booking_status === 'pending' && (
+                                <button
+                                  onClick={() => handleApprove(booking)}
+                                  className="text-white bg-green-600 hover:bg-green-700 px-3 py-1 rounded-lg text-xs font-medium"
+                                >
+                                  Approve
+                                </button>
+                              )}
                               <button
                                 onClick={() => setStatusModal({ isOpen: true, booking, newStatus: booking.booking_status })}
                                 className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300 px-3 py-1 rounded-lg hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors text-xs font-medium"
@@ -334,7 +359,6 @@ const BookingManagement = () => {
                 <option value="pending">Pending</option>
                 <option value="confirmed">Confirmed</option>
                 <option value="cancelled">Cancelled</option>
-                <option value="completed">Completed</option>
               </select>
             </div>
             <div className="flex items-center gap-3 justify-end">
