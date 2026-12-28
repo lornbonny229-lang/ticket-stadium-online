@@ -147,7 +147,7 @@ const MyBookings = () => {
                               
                               console.log('Token found, length:', token.length);
                               
-                              const apiUrl = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
+                              const apiUrl = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '');
                               
                               // Open in new tab with token in URL
                               const downloadUrl = `${apiUrl}/api/tickets/${booking.id}/download-pdf?token=${token}`;

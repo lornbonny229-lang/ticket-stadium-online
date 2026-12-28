@@ -19,6 +19,7 @@ import StadiumSeatMap from '../../components/StadiumSeatMap';
 import { useNotifications } from '../../contexts/NotificationContext';
 import api from '../../api/axios';
 import toast from 'react-hot-toast';
+import { imageUrl } from '../../utils/imageUrl';
 
 /**
  * EventDetail page - Full event information
@@ -158,7 +159,7 @@ const EventDetail = () => {
   }
 
   const imageSrc = event.event_image
-    ? `http://localhost:8000/storage/${event.event_image}`
+    ? imageUrl(event.event_image)
     : 'https://via.placeholder.com/1200x600?text=Stadium+Event';
 
   const isActive = ['active', 'upcoming', 'ongoing'].includes(event.status);

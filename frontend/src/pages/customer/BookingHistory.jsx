@@ -11,6 +11,7 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import { IoTicketOutline, IoCalendarOutline, IoCloseCircle, IoSearchOutline } from 'react-icons/io5';
 import { FiFilter, FiX } from 'react-icons/fi';
 import toast from 'react-hot-toast';
+import { imageUrl } from '../../utils/imageUrl';
 
 const BookingHistory = () => {
   const navigate = useNavigate();
@@ -165,7 +166,7 @@ const BookingHistory = () => {
                   {/* Event image */}
                   <div className="md:w-44 h-28 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100 dark:bg-gray-700">
                     <img
-                      src={event?.event_image ? `http://localhost:8000/storage/${event.event_image}` : 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=400&q=80'}
+                      src={event?.event_image ? imageUrl(event.event_image) : 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=400&q=80'}
                       alt={event?.event_name}
                       className="w-full h-full object-cover"
                       onError={e => { e.target.src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=400&q=80'; }}

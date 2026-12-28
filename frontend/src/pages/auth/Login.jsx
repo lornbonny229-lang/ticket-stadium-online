@@ -242,6 +242,8 @@ const Login = () => {
             </p>
           </div>
 
+          {/* Google sign-in is off unless a client ID is built in */}
+          {import.meta.env.VITE_GOOGLE_CLIENT_ID && (<>
           {/* Google Button */}
           <button onClick={() => handleGoogleLogin()} type="button" disabled={gLoading}
             className="w-full flex items-center justify-center gap-3 py-3.5 rounded-2xl font-semibold text-sm mb-4 transition-all hover:shadow-md active:scale-[0.98] disabled:opacity-60"
@@ -256,6 +258,7 @@ const Login = () => {
             <span className="text-xs text-gray-400 font-semibold">or sign in with email</span>
             <div className="flex-1 h-px bg-gray-200 dark:bg-gray-700"/>
           </div>
+          </>)}
 
           {/* API Error */}
           {apiError && (

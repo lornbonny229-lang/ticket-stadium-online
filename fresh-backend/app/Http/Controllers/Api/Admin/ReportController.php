@@ -50,12 +50,17 @@ class ReportController extends Controller
         $from = $request->input('from', now()->subMonths(6)->format('Y-m-d'));
         $to = $request->input('to', now()->format('Y-m-d'));
 
+        // strftime is SQLite only; MySQL spells it DATE_FORMAT.
+        $month = DB::getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m', bookings.booking_date)"
+            : "DATE_FORMAT(bookings.booking_date, '%Y-%m')";
+
         // Get monthly data grouped by month
         $monthlyData = Booking::whereBetween('booking_date', [$from . ' 00:00:00', $to . ' 23:59:59'])
             ->join('payments', 'bookings.id', '=', 'payments.booking_id')
             ->where('payments.payment_status', 'completed')
             ->select(
-                DB::raw("strftime('%Y-%m', bookings.booking_date) as month"),
+                DB::raw("$month as month"),
                 DB::raw("COUNT(DISTINCT bookings.id) as bookings"),
                 DB::raw("SUM(payments.amount) as revenue")
             )
