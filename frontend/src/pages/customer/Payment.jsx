@@ -7,7 +7,7 @@ import Alert from '../../components/shared/Alert';
 import BackButton from '../../components/shared/BackButton';
 import InvoiceDownload from '../../components/shared/InvoiceDownload';
 import { getBookingById } from '../../services/bookingService';
-import { processPayment } from '../../services/paymentService';
+import { processPayment, generateKhqr, checkQrStatus } from '../../services/paymentService';
 import { useBooking } from '../../contexts/BookingContext';
 import { useNotifications } from '../../contexts/NotificationContext';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -29,6 +29,8 @@ const Payment = () => {
   const [paymentMethod, setPaymentMethod] = useState('KHQR');
   const [reference, setReference] = useState('');
   const [qrCodes, setQrCodes] = useState([]);
+  const [khqr, setKhqr] = useState(null);
+  const [khqrError, setKhqrError] = useState(null);
 
   useEffect(() => {
     fetchBooking();
@@ -36,6 +38,38 @@ const Payment = () => {
       .then(res => setQrCodes(res.data?.data || []))
       .catch(() => setQrCodes([]));
   }, [bookingId]);
+
+  const waiting = booking?.booking_status === 'pending';
+  const paymentSent = booking?.payment?.payment_status === 'pending';
+
+  // Bakong QR for this amount. It expires after 10 minutes, so renew it at 9.
+  useEffect(() => {
+    setKhqr(null);
+    setKhqrError(null);
+    if (!waiting || paymentSent) return;
+    const load = async () => {
+      const { data, error: qrError } = await generateKhqr(bookingId);
+      setKhqr(data?.data || null);
+      setKhqrError(qrError);
+    };
+    load();
+    const renew = setInterval(load, 9 * 60 * 1000);
+    return () => clearInterval(renew);
+  }, [bookingId, waiting, paymentSent]);
+
+  // With a Bakong API token the server can see the money arrive by itself.
+  useEffect(() => {
+    if (!waiting || !khqr?.auto_check) return;
+    const poll = setInterval(async () => {
+      const { data } = await checkQrStatus(bookingId);
+      if (data?.data?.paid) {
+        clearBooking();
+        toast.success('Payment received. Your ticket is ready.');
+        fetchBooking();
+      }
+    }, 5000);
+    return () => clearInterval(poll);
+  }, [bookingId, waiting, khqr?.auto_check]);
 
   const fetchBooking = async () => {
     setLoading(true);
@@ -162,9 +196,9 @@ const Payment = () => {
                 </p>
                 <button onClick={fetchBooking} className="btn-primary">Check again</button>
               </div>
-            ) : qrCodes.length === 0 ? (
+            ) : qrCodes.length === 0 && !khqr ? (
               <p className="text-gray-700 dark:text-gray-300 text-center py-6">
-                Online payment is not set up yet. Your seats are saved; please contact us to pay.
+                {khqrError || 'Online payment is not set up yet. Your seats are saved; please contact us to pay.'}
               </p>
             ) : (
               <>
@@ -172,6 +206,20 @@ const Payment = () => {
                   1. Scan and pay {formatCurrency(booking.total_amount)}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {khqr && (
+                    <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 text-center space-y-2">
+                      <img src={khqr.qr_image} alt="Bakong KHQR" className="mx-auto max-h-64 object-contain" />
+                      <p className="font-semibold text-gray-900 dark:text-white">Bakong KHQR</p>
+                      <p className="text-sm text-gray-600 dark:text-gray-400">
+                        {khqr.merchant_name} {khqr.account_number}
+                      </p>
+                      {khqr.auto_check && (
+                        <p className="text-sm text-gray-600 dark:text-gray-400">
+                          Your ticket appears by itself after you pay with this QR.
+                        </p>
+                      )}
+                    </div>
+                  )}
                   {qrCodes.map(qr => (
                     <div key={qr.id} className="border border-gray-200 dark:border-gray-700 rounded-lg p-4 text-center space-y-2">
                       {qr.image_url && (

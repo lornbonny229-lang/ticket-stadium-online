@@ -4,10 +4,7 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use App\Models\Payment;
-use App\Models\Ticket;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -72,7 +69,7 @@ class BookingController extends Controller
             $booking->update(['booking_status' => $request->status]);
 
             if ($request->status === 'confirmed') {
-                $this->approve($booking);
+                $booking->markPaid();
             }
         });
 
@@ -80,48 +77,6 @@ class BookingController extends Controller
             'success' => true,
             'message' => 'Booking status updated successfully',
             'data' => $booking
-        ]);
-    }
-
-    /** Mark the payment as received and issue the ticket. */
-    private function approve(Booking $booking): void
-    {
-        $booking->load(['event', 'bookingDetails.seat', 'payment']);
-
-        if ($booking->payment) {
-            $booking->payment->update(['payment_status' => 'completed', 'payment_date' => now()]);
-        } else {
-            // Paid at the counter: no reference was sent online.
-            Payment::create([
-                'booking_id' => $booking->id,
-                'payment_method' => 'KHQR',
-                'transaction_code' => 'COUNTER-' . $booking->id . '-' . Str::upper(Str::random(8)),
-                'amount' => $booking->total_amount,
-                'payment_status' => 'completed',
-                'payment_date' => now(),
-            ]);
-        }
-
-        if (Ticket::where('booking_id', $booking->id)->exists()) {
-            return;
-        }
-
-        $code = 'STD-' . Str::upper(Str::random(10));
-
-        Ticket::create([
-            'booking_id' => $booking->id,
-            'ticket_code' => $code,
-            'issued_date' => now(),
-            'qr_code' => json_encode([
-                'ticket_code' => $code,
-                'event' => $booking->event->event_name,
-                'seats' => $booking->bookingDetails
-                    ->map(fn ($d) => $d->seat->section . '-' . $d->seat->seat_number)
-                    ->join(', '),
-                'date' => $booking->event->event_date->format('Y-m-d'),
-                'time' => $booking->event->start_time,
-                'booking_id' => $booking->id,
-            ]),
         ]);
     }
 

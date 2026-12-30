@@ -14,6 +14,11 @@ return [
     |
     */
 
+    'bakong' => [
+        'token' => env('BAKONG_API_TOKEN'),
+        'url' => env('BAKONG_API_URL', 'https://api-bakong.nbc.gov.kh'),
+    ],
+
     'mailgun' => [
         'domain' => env('MAILGUN_DOMAIN'),
         'secret' => env('MAILGUN_SECRET'),
