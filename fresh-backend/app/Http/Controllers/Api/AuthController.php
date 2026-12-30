@@ -195,17 +195,29 @@ class AuthController extends Controller
             'phone'  => 'sometimes|nullable|string|max:20',
             'email'  => 'sometimes|email|unique:users,email,' . $user->id,
             'avatar' => 'sometimes|nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'password' => 'sometimes|string|min:8|confirmed',
+            'current_password' => 'required_with:password|string',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validation error',
+                'message' => $validator->errors()->first(),
                 'errors' => $validator->errors()
             ], 422);
         }
 
         $data = $request->only(['name', 'phone', 'email']);
+
+        if ($request->filled('password')) {
+            if (!Hash::check($request->current_password, $user->password)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Your current password is wrong.'
+                ], 422);
+            }
+            $data['password'] = Hash::make($request->password);
+        }
 
         // Handle avatar upload
         if ($request->hasFile('avatar')) {

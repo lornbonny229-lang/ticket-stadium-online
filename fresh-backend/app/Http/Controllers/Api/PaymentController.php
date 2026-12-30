@@ -5,13 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Payment;
-use App\Models\Ticket;
-use App\Mail\BookingConfirmation;
-use App\Services\TelegramService;
 use App\Services\BakongPaymentService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
 
@@ -90,177 +87,91 @@ class PaymentController extends Controller
         ]);
     }
 
+    /** A dollar KHQR for this booking's total, paying the admin's Bakong account. */
     public function generateQr(Request $request)
     {
-        $request->validate([
-            'booking_id' => 'required|exists:bookings,id',
-        ]);
+        $request->validate(['booking_id' => 'required|exists:bookings,id']);
 
-        $booking = Booking::with('event')->findOrFail($request->booking_id);
+        $booking = Booking::findOrFail($request->booking_id);
 
         if ($booking->user_id !== $request->user()->id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Unauthorized'
-            ], 403);
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
         $service = new BakongPaymentService();
 
-        $serviceFee  = round($booking->total_amount * 0.05, 2);
-        $taxAmount   = round($booking->total_amount * 0.03, 2);
-        $finalAmount = $booking->total_amount + $serviceFee + $taxAmount;
+        if ($booking->booking_status !== 'pending' || $service->accountId() === '') {
+            return response()->json(['success' => true, 'data' => null]);
+        }
 
-        $result = $service->generateIndividualQr($finalAmount);
+        try {
+            $result = $service->generateIndividualQr((float) $booking->total_amount, 'BOOKING-' . $booking->id);
+        } catch (\Throwable $e) {
+            Log::error('KHQR generation failed: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Could not make the Bakong QR. Check the Bakong account in Payment Settings.'
+            ], 422);
+        }
 
-        // Store md5 in cache for 12 minutes (QR expires in 10)
-        \Illuminate\Support\Facades\Cache::put(
-            'qr_md5_' . $booking->id,
-            $result['md5'],
-            now()->addMinutes(12)
-        );
+        // Remember the last two, so a payment to the previous QR is still found.
+        $key = 'qr_md5_' . $booking->id;
+        Cache::put($key, array_slice([$result['md5'], ...Cache::get($key, [])], 0, 2), now()->addDay());
 
         return response()->json([
             'success' => true,
             'data' => [
                 'qr_image'       => $result['qr_image'],
-                'qr_string'      => $result['qr_string'],
-                'md5'            => $result['md5'],
-                'amount'         => $finalAmount,
+                'amount'         => (float) $booking->total_amount,
                 'merchant_name'  => $result['merchant_name'],
                 'account_number' => $result['account_number'],
-                'expires_at'     => now()->addMinutes(10)->toISOString(),
+                'auto_check'     => (bool) config('services.bakong.token'),
             ]
         ]);
     }
 
+    /** Confirms the booking by itself once Bakong reports the money arrived. */
     public function checkQrStatus(Request $request, $bookingId)
     {
-        $booking = Booking::with(['event', 'bookingDetails.seat', 'user'])->findOrFail($bookingId);
+        $booking = Booking::findOrFail($bookingId);
 
         if ($booking->user_id !== $request->user()->id) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Unauthorized'
-            ], 403);
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
-        // Check if already paid
-        if ($booking->payment && $booking->payment->isCompleted()) {
-            return response()->json([
-                'success' => true,
-                'data'    => ['paid' => true]
-            ]);
-        }
+        $service = new BakongPaymentService();
 
-        $md5 = \Illuminate\Support\Facades\Cache::get('qr_md5_' . $bookingId);
+        if ($booking->booking_status === 'pending') {
+            foreach (Cache::get('qr_md5_' . $booking->id, []) as $md5) {
+                if (!$service->isPaid($md5, (float) $booking->total_amount)) {
+                    continue;
+                }
 
-        if (!$md5) {
-            return response()->json([
-                'success' => true,
-                'data'    => ['paid' => false, 'reason' => 'No QR session found']
-            ]);
-        }
-
-        $service  = new BakongPaymentService();
-        $response = $service->checkTransactionByMD5($md5);
-
-        // Bakong returns responseCode 0 and non-null data when paid
-        $isPaid = isset($response['responseCode'])
-            && $response['responseCode'] === 0
-            && !empty($response['data']);
-
-        if (!$isPaid) {
-            return response()->json([
-                'success' => true,
-                'data'    => ['paid' => false]
-            ]);
-        }
-
-        // Auto-complete the payment
-        try {
-            DB::beginTransaction();
-
-            $transactionCode = 'TXN-BAKONG-' . strtoupper(uniqid());
-            $serviceFee      = round($booking->total_amount * 0.05, 2);
-            $taxAmount       = round($booking->total_amount * 0.03, 2);
-            $finalAmount     = $booking->total_amount + $serviceFee + $taxAmount;
-
-            $payment = Payment::updateOrCreate(
-                ['booking_id' => $booking->id],
-                [
-                    'payment_method'   => 'KHQR',
-                    'transaction_code' => $transactionCode,
-                    'amount'           => $finalAmount,
-                    'service_fee'      => $serviceFee,
-                    'tax_amount'       => $taxAmount,
-                    'payment_status'   => 'completed',
-                    'payment_date'     => now(),
-                ]
-            );
-
-            $booking->update(['booking_status' => 'confirmed']);
-
-            $ticketCode = 'STD-' . str_pad(rand(0, 999999), 6, '0', STR_PAD_LEFT);
-            $seatInfo   = $booking->bookingDetails->map(function ($detail) {
-                return $detail->seat->section . '-' . $detail->seat->seat_number;
-            })->join(', ');
-
-            $qrData = json_encode([
-                'ticket_code' => $ticketCode,
-                'event'       => $booking->event->event_name,
-                'seats'       => $seatInfo,
-                'date'        => $booking->event->event_date->format('Y-m-d'),
-                'time'        => $booking->event->start_time,
-                'booking_id'  => $booking->id,
-            ]);
-
-            $ticket = Ticket::updateOrCreate(
-                ['booking_id' => $booking->id],
-                [
-                    'qr_code'     => $qrData,
-                    'ticket_code' => $ticketCode,
-                    'issued_date' => now(),
-                ]
-            );
-
-            DB::commit();
-
-            $booking->load(['payment', 'ticket', 'event.stadium', 'user', 'bookingDetails.seat']);
-
-            // Clear the cached md5
-            \Illuminate\Support\Facades\Cache::forget('qr_md5_' . $bookingId);
-
-            // Send notifications (best-effort)
-            try {
-                Mail::to($booking->user->email)->send(new \App\Mail\BookingConfirmation($booking));
-            } catch (\Exception $e) {
-                Log::error('Email notification failed: ' . $e->getMessage());
+                DB::transaction(function () use ($booking, $md5) {
+                    $locked = Booking::lockForUpdate()->findOrFail($booking->id);
+                    if ($locked->booking_status !== 'pending') {
+                        return;
+                    }
+                    Payment::updateOrCreate(
+                        ['booking_id' => $locked->id],
+                        [
+                            'payment_method' => 'KHQR',
+                            'transaction_code' => 'BAKONG-' . $md5,
+                            'amount' => $locked->total_amount,
+                            'service_fee' => 0,
+                            'tax_amount' => 0,
+                        ]
+                    );
+                    $locked->update(['booking_status' => 'confirmed']);
+                    $locked->markPaid();
+                });
+                break;
             }
-
-            try {
-                $telegramService = new \App\Services\TelegramService();
-                $telegramService->sendBookingConfirmation($booking);
-            } catch (\Exception $e) {
-                Log::error('Telegram notification failed: ' . $e->getMessage());
-            }
-
-            return response()->json([
-                'success' => true,
-                'data'    => [
-                    'paid'    => true,
-                    'booking' => $booking,
-                    'ticket'  => $ticket,
-                ]
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error('Auto-complete payment failed: ' . $e->getMessage());
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to complete payment: ' . $e->getMessage()
-            ], 500);
         }
+
+        return response()->json([
+            'success' => true,
+            'data' => ['paid' => $booking->refresh()->booking_status === 'confirmed']
+        ]);
     }
 }

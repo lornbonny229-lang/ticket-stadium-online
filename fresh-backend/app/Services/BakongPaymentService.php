@@ -12,18 +12,25 @@ use Endroid\QrCode\RoundBlockSizeMode\RoundBlockSizeModeMargin;
 use KHQR\BakongKHQR;
 use KHQR\Models\IndividualInfo;
 use KHQR\Helpers\KHQRData;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class BakongPaymentService
 {
-    /**
-     * Generate an individual KHQR using the official SDK.
-     * Returns ['qr_string' => string, 'md5' => string, 'qr_image' => string]
-     */
-    public function generateIndividualQr(float $amount): array
+    /** The Bakong account customers pay into. Empty until the admin saves one. */
+    public function accountId(): string
     {
-        $accountId    = SiteSetting::get('bakong_account_number', 'easyticket@aclb');
-        $merchantName = SiteSetting::get('bakong_merchant_name', 'EasyTicket');
+        return trim((string) SiteSetting::get('bakong_account_number', ''));
+    }
+
+    /**
+     * Generate an individual KHQR for one booking using the official SDK.
+     * The bill number makes each booking's QR, and so its md5, different.
+     */
+    public function generateIndividualQr(float $amount, string $billNumber): array
+    {
+        $accountId    = $this->accountId();
+        $merchantName = mb_substr(SiteSetting::get('bakong_merchant_name') ?: 'EasyTicket', 0, 25);
         $expirationTimestamp = strval(floor(microtime(true) * 1000) + 10 * 60 * 1000);
 
         $info = new IndividualInfo(
@@ -32,40 +39,49 @@ class BakongPaymentService
             merchantCity: 'PHNOM PENH',
             currency: KHQRData::CURRENCY_USD,
             amount: $amount,
+            billNumber: $billNumber,
             expirationTimestamp: $expirationTimestamp
         );
 
         $result = BakongKHQR::generateIndividual($info);
-
         $qrString = $result->data['qr'] ?? '';
-        $md5      = $result->data['md5'] ?? '';
-
-        $qrImage = $this->generateQrBase64($qrString);
 
         return [
-            'qr_string'      => $qrString,
-            'md5'            => $md5,
-            'qr_image'       => $qrImage,
+            'md5'            => $result->data['md5'] ?? '',
+            'qr_image'       => $this->generateQrBase64($qrString),
             'merchant_name'  => $merchantName,
             'account_number' => $accountId,
         ];
     }
 
     /**
-     * Check if a Bakong transaction has been paid by its MD5 hash.
-     * Returns the raw response array from the Bakong API.
+     * Ask Bakong whether this QR was paid. True only if the right amount in
+     * dollars reached our account. Always false without BAKONG_API_TOKEN.
      */
-    public function checkTransactionByMD5(string $md5): array
+    public function isPaid(string $md5, float $amount): bool
     {
-        try {
-            $token = env('BAKONG_API_TOKEN', '');
-            $bakong = new BakongKHQR($token);
-            $response = $bakong->checkTransactionByMD5($md5);
-            return (array) $response;
-        } catch (\Exception $e) {
-            Log::error('Bakong checkTransactionByMD5 failed: ' . $e->getMessage());
-            return ['responseCode' => -1, 'responseMessage' => $e->getMessage(), 'data' => null];
+        $token = config('services.bakong.token');
+        if (!$token) {
+            return false;
         }
+
+        try {
+            $response = Http::withToken($token)->timeout(8)->post(
+                config('services.bakong.url') . '/v1/check_transaction_by_md5',
+                ['md5' => $md5]
+            );
+        } catch (\Exception $e) {
+            Log::error('Bakong payment check failed: ' . $e->getMessage());
+            return false;
+        }
+
+        if (!$response->successful() || $response->json('responseCode') !== 0) {
+            return false;
+        }
+
+        return $response->json('data.currency') === 'USD'
+            && $response->json('data.toAccountId') === $this->accountId()
+            && (float) $response->json('data.amount') >= round($amount, 2);
     }
 
     /**
@@ -87,16 +103,5 @@ class BakongPaymentService
         $writer = new PngWriter();
         $result = $writer->write($qrCode);
         return 'data:image/png;base64,' . base64_encode($result->getString());
-    }
-
-    /**
-     * Legacy merchant settings accessor (kept for compatibility).
-     */
-    public function getMerchantSettings(): array
-    {
-        return [
-            'merchant_name'  => SiteSetting::get('bakong_merchant_name', 'EasyTicket'),
-            'account_number' => SiteSetting::get('bakong_account_number', 'easyticket@aclb'),
-        ];
     }
 }

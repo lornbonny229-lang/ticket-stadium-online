@@ -248,7 +248,7 @@ Route::middleware(['auth:sanctum'])->group(function () {
     Route::post('/payments/process', [
         \App\Http\Controllers\Api\PaymentController::class,
         'process'
-    ])->middleware('throttle:10,1');
+    ])->middleware('throttle:10,1,pay');
 
     Route::get('/payments/{id}/status', function () {
         return response()->json([
@@ -257,19 +257,15 @@ Route::middleware(['auth:sanctum'])->group(function () {
         ], 503);
     })->middleware('throttle:30,1');
 
-    Route::post('/payments/generate-qr', function () {
-        return response()->json([
-            'success' => false,
-            'message' => 'QR payments are temporarily unavailable.'
-        ], 503);
-    })->middleware('throttle:10,1');
+    Route::post('/payments/generate-qr', [
+        \App\Http\Controllers\Api\PaymentController::class,
+        'generateQr'
+    ])->middleware('throttle:10,1,khqr');
 
-    Route::get('/payments/{bookingId}/qr-status', function () {
-        return response()->json([
-            'success' => false,
-            'message' => 'QR payment status is temporarily unavailable.'
-        ], 503);
-    })->middleware('throttle:30,1');
+    Route::get('/payments/{bookingId}/qr-status', [
+        \App\Http\Controllers\Api\PaymentController::class,
+        'checkQrStatus'
+    ])->middleware('throttle:30,1,qrstatus');
 
     /*
     | Invoices

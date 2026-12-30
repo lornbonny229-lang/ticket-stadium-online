@@ -114,9 +114,11 @@ export const AuthProvider = ({ children }) => {
     try {
       // Support both FormData (with avatar) and plain objects
       const isFormData = userData instanceof FormData;
-      const response = await api.put('/auth/profile', userData, 
-        isFormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}
-      );
+      // PHP only reads uploaded form data on POST, so send the PUT as a POST.
+      if (isFormData) userData.set('_method', 'PUT');
+      const response = isFormData
+        ? await api.post('/auth/profile', userData, { headers: { 'Content-Type': 'multipart/form-data' } })
+        : await api.put('/auth/profile', userData);
       const updatedUser = response.data.data;
       
       setUser(updatedUser);
