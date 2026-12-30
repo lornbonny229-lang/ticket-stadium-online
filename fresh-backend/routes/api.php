@@ -241,16 +241,14 @@ Route::middleware(['auth:sanctum'])->group(function () {
 
     /*
     |--------------------------------------------------------------------------
-    | PAYMENTS - TEMPORARILY DISABLED
+    | PAYMENTS (manual check by staff; online gateways are off)
     |--------------------------------------------------------------------------
     */
 
-    Route::post('/payments/process', function () {
-        return response()->json([
-            'success' => false,
-            'message' => 'Direct payment processing is temporarily unavailable.'
-        ], 503);
-    })->middleware('throttle:10,1');
+    Route::post('/payments/process', [
+        \App\Http\Controllers\Api\PaymentController::class,
+        'process'
+    ])->middleware('throttle:10,1');
 
     Route::get('/payments/{id}/status', function () {
         return response()->json([

@@ -2,6 +2,12 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- The GitHub Pages copy has no backend, so login fails there: use the live site. -->
+    <script>
+      if (location.hostname.endsWith('github.io')) {
+        location.replace('https://ticket-stadium-online-production.up.railway.app/');
+      }
+    </script>
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>EasyTicket – Online Ticket Booking System | ប្រព័ន្ធលក់សំបុត្រ</title>

@@ -36,6 +36,20 @@ const StaffBookings = () => {
     }
   };
 
+  const approve = async (b) => {
+    const ref = b.payment?.transaction_code;
+    if (!window.confirm(ref
+      ? `Did the money with reference ${ref} arrive? Approving issues the ticket.`
+      : 'No payment reference was sent. Approve only if you received the money.')) return;
+    try {
+      await api.put(`/staff/bookings/${b.id}/status`, { status: 'confirmed' });
+      toast.success('Approved. Ticket issued.');
+      fetchBookings();
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Could not approve');
+    }
+  };
+
   const filtered = bookings.filter(b => {
     const q = search.toLowerCase();
     const matchSearch = !q || (b.booking_number||'').toLowerCase().includes(q)
@@ -97,9 +111,19 @@ const StaffBookings = () => {
                       <td className="px-4 py-3 max-w-[160px] truncate">{b.event?.event_name || '—'}</td>
                       <td className="px-4 py-3">{b.booking_details?.length || 0}</td>
                       <td className="px-4 py-3 font-bold text-emerald-600">${parseFloat(b.total_amount||0).toFixed(2)}</td>
-                      <td className="px-4 py-3"><StatusBadge status={b.booking_status}/></td>
+                      <td className="px-4 py-3"><StatusBadge status={b.booking_status}/>
+                        {b.booking_status === 'pending' && b.payment && (
+                          <p className="text-xs mt-1 text-amber-600">Ref: {b.payment.transaction_code}</p>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-gray-400 whitespace-nowrap">{fmtDate(b.created_at)}</td>
                       <td className="px-4 py-3">
+                        {b.booking_status === 'pending' && (
+                          <button onClick={() => approve(b)}
+                            className="mr-2 text-xs font-bold px-2.5 py-1.5 rounded-lg text-white bg-emerald-600">
+                            Approve
+                          </button>
+                        )}
                         <button onClick={() => navigate(`/my-bookings/${b.id}`)}
                           className="flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg"
                           style={{ background: '#0d7a5515', color: '#0d7a55' }}>
